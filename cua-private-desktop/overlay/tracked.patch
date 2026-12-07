@@ -2457,7 +2457,7 @@ index 4b8818b48439e1c6c025427f17fe05ef0036778b..180c812062a4ca1a2b6cea99c6b236cb
              Some(h) => h,
              None => {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda85beca32f 100644
+index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..1f67e4fb1310dfddaacc22caafd2880e302e0f3a 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 @@ -385,40 +385,80 @@ impl Tool for GetWindowStateTool {
@@ -2642,7 +2642,25 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda8
                  Ok(Err(e)) => return ToolResult::error(format!("UIA walk task panicked: {e}")),
                  Err(_elapsed) => {
                      let class = crate::input::delivery::read_class_name(hwnd);
-@@ -567,43 +627,82 @@ impl Tool for GetWindowStateTool {
+@@ -548,11 +608,14 @@ impl Tool for GetWindowStateTool {
+                         timeout_ms,
+                         started.elapsed(),
+                     );
++                    let guidance = if private_capture {
++                        "No foreground/global-input fallback is permitted in private_desktop. A fresh, verified private semantic target is required."
++                    } else {
++                        "Act by pixel off the screenshot, or send press_key with delivery_mode:\"foreground\" for a dialog's default accelerator."
++                    };
+                     let tree = crate::uia::UiaTreeResult {
+                         tree_markdown: format!(
+-                            "(The UIA provider for hwnd 0x{hwnd:x}, class '{class}', did not \
+-                             answer. Act by pixel off the screenshot, or send press_key with \
+-                             delivery_mode:\"foreground\" for a dialog's default accelerator.)"
++                            "(The UIA provider for hwnd 0x{hwnd:x}, class '{class}', did not answer. {guidance})"
+                         ),
+                         nodes: Vec::new(),
+                         elements_complete: false,
+@@ -567,43 +630,83 @@ impl Tool for GetWindowStateTool {
          } else {
              None
          };
@@ -2684,6 +2702,7 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda8
 +                // to call `bring_to_front` instead of retrying).
 +                // The previous `Err(_) => None` silently dropped the error and
 +                // upstream agents saw an empty response with no signal.
++                use cua_driver_core::image_utils::{CapturedImage, ScreenshotEncoding};
 +                let (screenshot, screenshot_err, private_visual_receipt) = if do_shot {
 +                    let captured = if private_capture {
 +                        crate::execution_environment::private_visual::capture_trusted(hwnd).map(
@@ -2698,17 +2717,17 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda8
 +                                    "trusted": frame.trusted(),
 +                                    "fallback_used": false,
 +                                });
-+                                (frame.png, Some(receipt))
++                                (frame.into_captured_image(), Some(receipt))
 +                            },
 +                        )
 +                    } else {
-+                        crate::capture::screenshot_window_bytes(hwnd).map(|raw| (raw, None))
++                        crate::capture::screenshot_window_bytes(hwnd)
++                            .map(|raw| (CapturedImage::Png(raw), None))
 +                    };
 +                    match captured {
 +                        Ok((raw, private_visual_receipt)) => {
-+                            let (native_w, native_h) = crate::capture::png_dimensions_pub(&raw)?;
-+                            let png = crate::capture::resize_png_if_needed(&raw, max_dim)?;
-+                            let (w, h) = crate::capture::png_dimensions_pub(&png)?;
++                            let (native_w, native_h) = raw.dimensions()?;
++                            let (png, w, h) = raw.encode(max_dim, ScreenshotEncoding::Png)?;
 +                            // `screenshot_out_file` set (any mode) → write to disk and
 +                            // surface the path, never embed bytes. Otherwise (vision,
 +                            // no out_file) → embed base64.
@@ -2758,7 +2777,7 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda8
          });
          let result: anyhow::Result<_> =
              match tokio::time::timeout(UIA_SCREENSHOT_TIMEOUT, blocking).await {
-@@ -616,21 +715,30 @@ impl Tool for GetWindowStateTool {
+@@ -616,21 +719,30 @@ impl Tool for GetWindowStateTool {
                          "window capture did not finish within {}s",
                          UIA_SCREENSHOT_TIMEOUT.as_secs()
                      )),
@@ -6958,7 +6977,7 @@ index 38a95f84836931591d804046f4742d3ec4a0a242..62d71bc59bca1e05d1d9d00de3a893df
          // ── px form: focus by pixel-click, then type into the focused element ──
          // Pass x,y (no element_token) for an *element px action*: pixel-click the
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs
-index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d43331c31eee1 100644
+index 324b7589055021fb078560f17769080f9670b2e1..f343d4015150392b5ae8208db969888ef005aec9 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs
 @@ -1,6 +1,7 @@
@@ -7014,7 +7033,7 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
          let (nx1, ny1, nx2, ny2) = (
              x1 * screenshot.scale,
              y1 * screenshot.scale,
-@@ -114,11 +139,22 @@ impl Tool for ZoomTool {
+@@ -114,11 +139,24 @@ impl Tool for ZoomTool {
          );
  
          let state = self.state.clone();
@@ -7026,7 +7045,9 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
 +        let private_capture = private_environment.is_some();
 +        let work = move || -> anyhow::Result<_> {
 +            let png = if private_capture {
-+                crate::execution_environment::private_visual::capture_trusted(hwnd)?.png
++                crate::execution_environment::private_visual::capture_trusted(hwnd)?
++                    .into_captured_image()
++                    .into_png()?
 +            } else {
 +                crate::capture::screenshot_window_bytes(hwnd)?
 +            };
@@ -7042,7 +7063,7 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
  
          match result {
              Ok(Ok(crop)) => {
-@@ -150,10 +186,24 @@ impl Tool for ZoomTool {
+@@ -150,10 +188,24 @@ impl Tool for ZoomTool {
                      is_error: None,
                      // Surface 7: `mime_type` mirrors the MCP image part's `mimeType`
                      // onto the structured payload (additive — `format` stays).

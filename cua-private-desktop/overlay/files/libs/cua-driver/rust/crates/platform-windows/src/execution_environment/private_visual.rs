@@ -31,7 +31,6 @@ const BASELINE_NOISE_MAX_SAMPLES: u64 = 1_024;
 
 #[derive(Clone, Debug)]
 pub struct PrivateVisualFrame {
-    pub png: Vec<u8>,
     pub pixels_bgra: Vec<u8>,
     pub width: u32,
     pub height: u32,
@@ -43,6 +42,22 @@ pub struct PrivateVisualFrame {
 impl PrivateVisualFrame {
     pub fn trusted(&self) -> bool {
         self.print_succeeded && self.sentinel_count == 0
+    }
+
+    /// Verification consumes raw BGRA pixels. Convert only when an actual
+    /// image is requested, so intermediate baseline/post frames never encode.
+    /// Reuse the upstream raw-pixel resize/encode path without an intermediate
+    /// PNG or an additional full-frame copy.
+    pub fn into_captured_image(mut self) -> cua_driver_core::image_utils::CapturedImage {
+        use cua_driver_core::image_utils::{CapturedImage, RgbaFrame};
+        for pixel in self.pixels_bgra.chunks_exact_mut(4) {
+            pixel.swap(0, 2);
+        }
+        CapturedImage::Rgba(RgbaFrame {
+            width: self.width,
+            height: self.height,
+            rgba: self.pixels_bgra,
+        })
     }
 }
 
@@ -262,10 +277,8 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
         let width = width_i as u32;
         let height = height_i as u32;
         let (sentinel_count, sampled_pixels) = sampled_sentinel_count(&pixels, width, height);
-        let png = cua_driver_core::image_utils::encode_bgra_to_png(&pixels, width, height)?;
 
         Ok(PrivateVisualFrame {
-            png,
             pixels_bgra: pixels,
             width,
             height,
@@ -376,7 +389,6 @@ mod tests {
     #[test]
     fn diff_counts_changed_sampled_pixels() {
         let base = PrivateVisualFrame {
-            png: Vec::new(),
             pixels_bgra: vec![0; 4 * 4 * 4],
             width: 4,
             height: 4,
@@ -392,6 +404,36 @@ mod tests {
     }
 
     #[test]
+    fn raw_frame_encoding_matches_legacy_png_and_resize() {
+        use cua_driver_core::image_utils::{
+            encode_bgra_to_png, resize_png_if_needed, ScreenshotEncoding,
+        };
+
+        let frame = PrivateVisualFrame {
+            pixels_bgra: (0..8 * 6 * 4).map(|i| (i * 37 % 256) as u8).collect(),
+            width: 8,
+            height: 6,
+            print_succeeded: true,
+            sentinel_count: 0,
+            sampled_pixels: 12,
+        };
+        let legacy = encode_bgra_to_png(&frame.pixels_bgra, frame.width, frame.height).unwrap();
+        for max_dim in [0, 1, 4, 8, 16] {
+            let expected = resize_png_if_needed(&legacy, max_dim).unwrap();
+            let (actual, width, height) = frame
+                .clone()
+                .into_captured_image()
+                .encode(max_dim, ScreenshotEncoding::Png)
+                .unwrap();
+            assert_eq!(actual, expected, "max_dim={max_dim}");
+            assert_eq!(
+                (width, height),
+                cua_driver_core::image_utils::png_dimensions(&expected).unwrap()
+            );
+        }
+    }
+
+    #[test]
     fn bounded_baseline_noise_is_small_and_capped() {
         assert_eq!(baseline_noise_limit(0), 0);
         assert_eq!(baseline_noise_limit(4), 4);
@@ -402,7 +444,6 @@ mod tests {
     #[test]
     fn masked_baseline_noise_does_not_become_mutation_evidence() {
         let base = PrivateVisualFrame {
-            png: Vec::new(),
             pixels_bgra: vec![0; 4 * 4 * 4],
             width: 4,
             height: 4,

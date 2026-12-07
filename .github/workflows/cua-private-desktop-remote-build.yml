@@ -2,6 +2,14 @@ name: CUA private desktop remote build
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Development checks or full verified release"
+        type: choice
+        options:
+          - development
+          - release
+        default: release
   push:
     branches:
       - "main"
@@ -14,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cua-private-desktop-${{ github.ref }}
+  group: cua-private-desktop-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.ref_name == 'main' && 'release' || 'development' }}
   cancel-in-progress: true
 
 jobs:
@@ -25,9 +33,12 @@ jobs:
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
+      BUILD_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.ref_name == 'main' && 'release' || 'development' }}
     steps:
       - name: Checkout overlay repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@4716b85f2fac3e324e64fa2810f6b5c3905760a5 # 1.97.1
@@ -35,16 +46,34 @@ jobs:
           components: rustfmt
           targets: x86_64-pc-windows-msvc
 
-      - name: Build, test, and package
+      - name: Materialize exact upstream and overlay
         shell: pwsh
         run: |
-          ./cua-private-desktop/scripts/build-cua-remote.ps1 -OutputDir "${{ runner.temp }}\\cua-artifact"
+          ./cua-private-desktop/scripts/materialize-cua.ps1 -Destination "${{ runner.temp }}\webgpt-cua-private-desktop" -Force
+
+      # Cache dependency artifacts, not workspace binaries or release receipts.
+      # Separate lanes prevent a development-only cache from crowding out
+      # release-profile dependencies. The action keys on Rust and Cargo files.
+      - name: Restore Rust dependency cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: cua-private-desktop-${{ env.BUILD_MODE }}-v1
+          workspaces: ${{ runner.temp }}/webgpt-cua-private-desktop/libs/cua-driver/rust -> target
+          cache-workspace-crates: "false"
+          cache-bin: "false"
+          cache-on-failure: "false"
+
+      - name: Run selected verification lane
+        shell: pwsh
+        run: |
+          ./cua-private-desktop/scripts/build-cua-remote.ps1 -OutputDir "${{ runner.temp }}\cua-artifact" -Mode $env:BUILD_MODE -UsePreparedSource
 
       - name: Upload verified binaries
+        if: env.BUILD_MODE == 'release'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: cua-private-desktop-windows-x64
-          path: ${{ runner.temp }}\\cua-artifact\\*
+          path: ${{ runner.temp }}\cua-artifact\*
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
