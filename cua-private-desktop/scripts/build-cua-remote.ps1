@@ -20,10 +20,10 @@ $BuildRoot = Join-Path $TempRoot 'webgpt-cua-private-desktop'
 $BuildSourceCommit = if ($IsGitHubActions -and $env:GITHUB_SHA) { $env:GITHUB_SHA } else { (git -C $RepoRoot rev-parse HEAD).Trim() }
 $RustRoot = Join-Path $BuildRoot 'libs\cua-driver\rust'
 $Target = 'x86_64-pc-windows-msvc'
-$UpstreamVersion = '0.41.2'
-$UpstreamCommit = '86b5ea2d403017d224bb7a1057f1841668b0a68c'
-$OfficialAssetSha256 = '2154cffa9349691bc784ed6a1098727ae00115a9d30bd519f516cc9ba9c52e23'
-$OfficialAssetUrl = 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.41.2/cua-driver-rs-0.41.2-windows-x86_64.zip'
+$UpstreamVersion = '0.73.1'
+$UpstreamCommit = 'ae2bd1d0ffc2eedb327f4169e220c1bdb059bbc1'
+$OfficialAssetSha256 = 'e6108a4ec08ef533cda7e579a68c697a6388e1bcc3b3363115328209f9c3cd82'
+$OfficialAssetUrl = 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.73.1/cua-driver-rs-0.73.1-windows-x86_64.zip'
 
 & $Materializer -Destination $BuildRoot -Force
 if ($LASTEXITCODE -ne 0) { throw 'CUA materialization failed' }
@@ -35,7 +35,7 @@ Push-Location $RustRoot
 try {
     # Rust 1.97.1 on Windows can exceed the command-line/path limit for the expanded 0.39 workspace.
     # Verify all WebGPT-touched crates explicitly; cargo check below covers the same crates.
-    rustup run 1.97.1 cargo fmt -p cua-driver-contract -p cua-driver-core -p platform-windows -- --check
+    rustup run 1.97.1 cargo fmt -p cua-driver-contract -p cua-driver-core -p platform-windows -p cua-driver-sdk -p cua-driver -- --check
     if ($LASTEXITCODE -ne 0) { throw 'cargo fmt failed' }
 
     rustup run 1.97.1 cargo metadata --no-deps --locked --format-version 1 | Out-Null
@@ -75,8 +75,8 @@ New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 Copy-Item (Join-Path $RustRoot "target\$Target\release\cua-driver.exe") (Join-Path $OutputDir 'cua-driver.exe') -Force
 Copy-Item (Join-Path $RustRoot "target\$Target\release\private_visual_worker.exe") (Join-Path $OutputDir 'private_visual_worker.exe') -Force
 
-$OfficialZip = Join-Path $TempRoot 'cua-driver-0.41.2-official.zip'
-$OfficialExtract = Join-Path $TempRoot 'cua-driver-0.41.2-official'
+$OfficialZip = Join-Path $TempRoot 'cua-driver-0.73.1-official.zip'
+$OfficialExtract = Join-Path $TempRoot 'cua-driver-0.73.1-official'
 Invoke-WebRequest -Uri $OfficialAssetUrl -OutFile $OfficialZip
 $actualOfficialSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $OfficialZip).Hash.ToLowerInvariant()
 if ($actualOfficialSha -ne $OfficialAssetSha256) {
