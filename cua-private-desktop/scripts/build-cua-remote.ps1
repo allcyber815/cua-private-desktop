@@ -1,6 +1,9 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$OutputDir,
+    [ValidateSet('development', 'release')]
+    [string]$Mode = 'release',
+    [switch]$UsePreparedSource,
     [switch]$AllowLocalBuild
 )
 
@@ -25,8 +28,18 @@ $UpstreamCommit = 'ae2bd1d0ffc2eedb327f4169e220c1bdb059bbc1'
 $OfficialAssetSha256 = 'e6108a4ec08ef533cda7e579a68c697a6388e1bcc3b3363115328209f9c3cd82'
 $OfficialAssetUrl = 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.73.1/cua-driver-rs-0.73.1-windows-x86_64.zip'
 
-& $Materializer -Destination $BuildRoot -Force
-if ($LASTEXITCODE -ne 0) { throw 'CUA materialization failed' }
+if ($UsePreparedSource) {
+    if (-not $IsGitHubActions) { throw 'Prepared-source reuse is CI-only.' }
+    $actualUpstream = (git -C $BuildRoot rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0 -or $actualUpstream -ne $UpstreamCommit) {
+        throw 'Prepared source does not match pinned upstream.'
+    }
+}
+else {
+    & $Materializer -Destination $BuildRoot -Force
+    if ($LASTEXITCODE -ne 0) { throw 'CUA materialization failed' }
+}
+Write-Host "CUA verification lane: $Mode"
 
 git -C $BuildRoot diff --check
 if ($LASTEXITCODE -ne 0) { throw 'materialized overlay diff check failed' }
@@ -48,6 +61,13 @@ try {
     # compile gate so semantic regressions fail before lower-risk unit suites.
     rustup run 1.97.1 cargo test -p platform-windows --test private_desktop_semantic --locked -- --test-threads=1
     if ($LASTEXITCODE -ne 0) { throw 'private desktop semantic tests failed' }
+
+    if ($Mode -eq 'development') {
+        rustup run 1.97.1 cargo test -p platform-windows --lib execution_environment:: --locked
+        if ($LASTEXITCODE -ne 0) { throw 'private desktop unit tests failed' }
+        Write-Host 'Development verification passed; no release artifact or release receipt is produced.'
+        return
+    }
 
     rustup run 1.97.1 cargo test -p cua-driver-contract --lib --locked
     if ($LASTEXITCODE -ne 0) { throw 'contract tests failed' }

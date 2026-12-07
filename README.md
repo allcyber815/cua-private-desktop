@@ -38,7 +38,13 @@ The previous source manifest and build receipt remain available at the pinned 0.
 
 Ordinary source work uses the low-disk sparse materialization flow and does not require a full upstream clone or a preserved Cargo target tree.
 
-Deep Windows compilation/test/package verification runs on GitHub-hosted `windows-latest` runners through the checked-in workflow. The workflow intentionally uses read-only repository permissions and requires no repository secrets.
+Windows compilation and tests run only on GitHub-hosted `windows-latest` runners by default. The workflow uses read-only repository permissions and requires no repository secrets.
+
+- **Development:** pushes to `chatgpt/cua-*` run format/metadata checks, targeted Cargo checks, private-desktop semantic integration tests, and the private execution-environment unit tests. No installable artifact or full release receipt is produced.
+- **Release:** pushes to `main` and manual workflow dispatch with `mode: release` retain all existing regression, ABI, release-build, packaging and receipt gates. Dispatch a release on the exact candidate branch before deployment; a successful development run alone is not a release gate.
+- Both lanes restore a pinned Rust dependency cache after sparse materialization. Workspace binaries are not cached as release artifacts. A cache miss must build normally; cache savings are measured from CI, not assumed.
+
+Use the existing low-disk verifier locally before pushing. Do not build the Rust workspace locally merely to iterate on a patch.
 
 ## Public-repository security model
 
