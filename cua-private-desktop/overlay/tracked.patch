@@ -1,5 +1,5 @@
 diff --git a/libs/cua-driver/rust/crates/cua-driver-contract/src/desktop.rs b/libs/cua-driver/rust/crates/cua-driver-contract/src/desktop.rs
-index 1f52857db761b1283e4390b703216844b0e2e00a..33693fb0d18f93684a36c285083b9f115ba9dcc4 100644
+index 4d679b5439b3ac86c4e28d59b7a544110e58f606..d75a7503614c1be8989cb13f3a425c81ae1876cf 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-contract/src/desktop.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-contract/src/desktop.rs
 @@ -200,7 +200,7 @@ fn get_cursor_position() -> ToolContract {
@@ -12,39 +12,39 @@ index 1f52857db761b1283e4390b703216844b0e2e00a..33693fb0d18f93684a36c285083b9f11
          ToolAnnotations {
              read_only: false,
 diff --git a/libs/cua-driver/rust/crates/cua-driver-contract/src/lib.rs b/libs/cua-driver/rust/crates/cua-driver-contract/src/lib.rs
-index c24a241d20f039c9250cab843ab04e5b44406df3..90afd6b0497b2f6381feef097bd746e4e32638ae 100644
+index d2407991d6eb128b6013e5747e86b09abf3563aa..68fe2660ffc66cc846e00ff73183e3c1eaa2db3f 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-contract/src/lib.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-contract/src/lib.rs
-@@ -64,14 +64,16 @@ pub use outputs::{
+@@ -67,14 +67,16 @@ pub use outputs::{
      advertised_output_schema, conforming_error_envelope, is_refusal_envelope,
-     refusal_envelope_schema, ActionDelivery, ActionDeliveryMode, ActionEffect, ActionError,
-     ActionEscalation, ActionEscalationReason, ActionEscalationTarget, ActionEvidence,
+     refusal_envelope_schema, ActionCommit, ActionDelivery, ActionDeliveryMode, ActionEffect,
+     ActionError, ActionEscalation, ActionEscalationReason, ActionEscalationTarget, ActionEvidence,
 -    ActionEvidenceKind, ActionNextCall, ActionResult, ActionResultValidationError, ActionRoute,
 -    AgentOverlayCapture, AgentOverlayCaptureStatus, ClipboardReadOutput, ClipboardWriteOutput,
--    CursorMotionOutput, CursorPointOutput, CursorPositionOutput, CursorThemeOutput,
--    CursorVisualOutput, DesktopStateOutput, EffectiveScope, EndSessionOutput,
+-    CursorBadgeOutput, CursorMotionOutput, CursorPointOutput, CursorPositionOutput,
+-    CursorThemeOutput, CursorVisualOutput, DesktopStateOutput, EffectiveScope, EndSessionOutput,
 -    GetAgentCursorStateOutput, ListSessionsOutput, ScreenSizeOutput, SessionClientKindOutput,
 -    SessionLifecycleState, SessionOutput, SessionStateOutput, SessionTransportOutput,
--    SetAgentCursorEnabledOutput, SetAgentCursorMotionOutput, SetAgentCursorThemeOutput,
--    StartSessionOutput, ToolOutput, TOOL_INVOCATION_FAILED_CODE,
+-    SetAgentCursorBadgeOutput, SetAgentCursorEnabledOutput, SetAgentCursorMotionOutput,
+-    SetAgentCursorThemeOutput, StartSessionOutput, ToolOutput, TOOL_INVOCATION_FAILED_CODE,
 +    ActionEvidenceKind, ActionInterferenceReceipt, ActionIsolationMode, ActionIsolationReceipt,
 +    ActionNextCall, ActionResult, ActionResultValidationError, ActionRoute, ActionVisualObserver,
 +    ActionVisualReceipt, ActionVisualWindowState, AgentOverlayCapture, AgentOverlayCaptureStatus,
-+    ClipboardReadOutput, ClipboardWriteOutput, CursorMotionOutput, CursorPointOutput,
-+    CursorPositionOutput, CursorThemeOutput, CursorVisualOutput, DesktopStateOutput,
-+    EffectiveScope, EndSessionOutput, GetAgentCursorStateOutput, ListSessionsOutput,
-+    ScreenSizeOutput, SessionClientKindOutput, SessionLifecycleState, SessionOutput,
-+    SessionStateOutput, SessionTransportOutput, SetAgentCursorEnabledOutput,
-+    SetAgentCursorMotionOutput, SetAgentCursorThemeOutput, StartSessionOutput, ToolOutput,
-+    TOOL_INVOCATION_FAILED_CODE,
++    ClipboardReadOutput, ClipboardWriteOutput, CursorBadgeOutput, CursorMotionOutput,
++    CursorPointOutput, CursorPositionOutput, CursorThemeOutput, CursorVisualOutput,
++    DesktopStateOutput, EffectiveScope, EndSessionOutput, GetAgentCursorStateOutput,
++    ListSessionsOutput, ScreenSizeOutput, SessionClientKindOutput, SessionLifecycleState,
++    SessionOutput, SessionStateOutput, SessionTransportOutput, SetAgentCursorBadgeOutput,
++    SetAgentCursorEnabledOutput, SetAgentCursorMotionOutput, SetAgentCursorThemeOutput,
++    StartSessionOutput, ToolOutput, TOOL_INVOCATION_FAILED_CODE,
  };
  pub use verification::{
      BoundsExpectation, ElementPredicate, ElementSelector, PredicateOutcome, StatePredicate,
 diff --git a/libs/cua-driver/rust/crates/cua-driver-contract/src/outputs.rs b/libs/cua-driver/rust/crates/cua-driver-contract/src/outputs.rs
-index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064ff96a0f43 100644
+index 84935a492588de2abf52c1fd0017e4e58a58d69b..19c0af65aba1c5c39fbd7bea6bd0cf5f751be5b2 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-contract/src/outputs.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-contract/src/outputs.rs
-@@ -629,6 +629,7 @@ pub struct ActionDelivery {
+@@ -651,6 +651,7 @@ pub struct ActionDelivery {
  pub enum ActionEvidenceKind {
      ValueReadback,
      WindowChange,
@@ -52,7 +52,7 @@ index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064f
  }
  
  #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, Eq, uniffi::Record)]
-@@ -650,6 +651,64 @@ pub struct ActionError {
+@@ -672,6 +673,64 @@ pub struct ActionError {
      pub hint: Option<String>,
  }
  
@@ -117,7 +117,7 @@ index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064f
  #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq, uniffi::Enum)]
  #[serde(rename_all = "snake_case")]
  pub enum ActionEscalationTarget {
-@@ -718,6 +777,12 @@ pub struct ActionResult {
+@@ -783,6 +842,12 @@ pub struct ActionResult {
      )]
      #[schemars(schema_with = "object_schema")]
      pub fast_path: Option<String>,
@@ -130,17 +130,17 @@ index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064f
  }
  
  /// A call an agent can make next: `{tool, arguments}`.
-@@ -942,6 +1007,9 @@ mod tests {
-             hint: None,
+@@ -990,6 +1055,9 @@ mod tests {
              next_call: None,
              fast_path: None,
+             committed: None,
 +            isolation: None,
 +            interference: None,
 +            visual: None,
          }
      }
  
-@@ -1004,9 +1072,12 @@ mod tests {
+@@ -1075,9 +1143,12 @@ mod tests {
                  "evidence",
                  "fast_path",
                  "hint",
@@ -154,7 +154,7 @@ index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064f
              ]
          );
          assert_eq!(
-@@ -1055,7 +1126,7 @@ mod tests {
+@@ -1126,7 +1197,7 @@ mod tests {
          assert_eq!(evidence["required"], json!(["kind"]));
          assert_eq!(
              evidence["properties"]["kind"]["enum"],
@@ -164,30 +164,30 @@ index cfa8e5014347cf45fdbad58ecc0ed59dafdba563..11be90930361c2eaa49c529262a4064f
  
          let escalation = object_variant(&properties["escalation"]);
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/action_record.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/action_record.rs
-index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf477df1624f 100644
+index 7c92fce1a7937379a0eb0fba26f6bc94bfa3c469..92a21b374359fbe9691f884fd4c2f013689131a7 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/action_record.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/action_record.rs
-@@ -272,6 +272,9 @@ pub struct ActionExecutionRecord {
-     pub delivered_count: Option<u32>,
-     pub detail: Option<String>,
-     pub refusal: Option<ActionRefusal>,
+@@ -275,6 +275,9 @@ pub struct ActionExecutionRecord {
+     /// Value-setting actions only: what was observed of the app's own
+     /// end-of-edit for the written value.
+     pub committed: Option<cua_driver_contract::ActionCommit>,
 +    pub isolation: Option<cua_driver_contract::ActionIsolationReceipt>,
 +    pub interference: Option<cua_driver_contract::ActionInterferenceReceipt>,
 +    pub visual: Option<cua_driver_contract::ActionVisualReceipt>,
  }
  
  impl ActionExecutionRecord {
-@@ -292,6 +295,9 @@ impl ActionExecutionRecord {
-             delivered_count: None,
+@@ -296,6 +299,9 @@ impl ActionExecutionRecord {
              detail: None,
              refusal: None,
+             committed: None,
 +            isolation: None,
 +            interference: None,
 +            visual: None,
          }
      }
  
-@@ -336,6 +342,9 @@ impl ActionExecutionRecord {
+@@ -353,6 +359,9 @@ impl ActionExecutionRecord {
              }),
              evidence: projected_evidence(&self.evidence),
              escalation: self.escalation.clone(),
@@ -197,7 +197,7 @@ index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf47
          })
      }
  
-@@ -394,6 +403,9 @@ impl ActionExecutionRecord {
+@@ -411,6 +420,9 @@ impl ActionExecutionRecord {
                              ProjectedEvidenceKind::WindowChange => {
                                  cua_driver_contract::ActionEvidenceKind::WindowChange
                              }
@@ -207,17 +207,17 @@ index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf47
                          },
                      })
                      .collect()
-@@ -464,6 +476,9 @@ impl ActionExecutionRecord {
-             hint: None,
+@@ -482,6 +494,9 @@ impl ActionExecutionRecord {
              next_call: None,
              fast_path: None,
+             committed: self.committed,
 +            isolation: projection.isolation,
 +            interference: projection.interference,
 +            visual: projection.visual,
          })
      }
  
-@@ -1036,9 +1051,9 @@ fn projected_evidence(evidence: &[ActionEvidence]) -> Option<Vec<ActionEvidenceP
+@@ -988,9 +1003,9 @@ fn projected_evidence(evidence: &[ActionEvidence]) -> Option<Vec<ActionEvidenceP
                  EvidenceKind::BrowserReadback => ProjectedEvidenceKind::BrowserReadback,
                  EvidenceKind::ValueReadback => ProjectedEvidenceKind::ValueReadback,
                  EvidenceKind::WindowChange => ProjectedEvidenceKind::WindowChange,
@@ -228,7 +228,7 @@ index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf47
                  | EvidenceKind::OperatorObservation => return None,
              };
              Some(ActionEvidenceProjection {
-@@ -1230,6 +1245,9 @@ pub struct ActionOutcomeProjection {
+@@ -1182,6 +1197,9 @@ pub struct ActionOutcomeProjection {
      pub delivery: Option<ActionDeliveryProjection>,
      pub evidence: Option<Vec<ActionEvidenceProjection>>,
      pub escalation: Option<ActionEscalation>,
@@ -238,7 +238,7 @@ index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf47
  }
  
  /// Published delivery accounting; the original request is intentionally absent.
-@@ -1252,6 +1270,7 @@ pub enum ProjectedEvidenceKind {
+@@ -1204,6 +1222,7 @@ pub enum ProjectedEvidenceKind {
      BrowserReadback,
      ValueReadback,
      WindowChange,
@@ -247,10 +247,10 @@ index 452b8c496d480367dccca088827516d3ddaa4f7b..fa6c4d06e165444ce6319e51f2cccf47
  
  #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/expectation.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/expectation.rs
-index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0a43a34c0 100644
+index e16b483803149f16f307ed3f3cf58a32a5497866..c10de5890f1017f4981637638cfd53f84a7793c2 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/expectation.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/expectation.rs
-@@ -44,12 +44,42 @@ pub struct ObservationSample {
+@@ -46,12 +46,42 @@ pub struct ObservationSample {
      pub visual_evidence: Vec<Content>,
  }
  
@@ -293,7 +293,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          include_elements: bool,
          include_screenshot: bool,
      ) -> Result<ObservationSample, String>;
-@@ -79,6 +109,7 @@ impl ObservationProvider for ToolObservationProvider {
+@@ -81,6 +111,7 @@ impl ObservationProvider for ToolObservationProvider {
          &self,
          pid: i64,
          window_id: u64,
@@ -301,7 +301,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          include_elements: bool,
          include_screenshot: bool,
      ) -> Result<ObservationSample, String> {
-@@ -121,7 +152,22 @@ impl ObservationProvider for ToolObservationProvider {
+@@ -123,7 +154,22 @@ impl ObservationProvider for ToolObservationProvider {
              ));
          }
  
@@ -325,7 +325,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
              return Ok(ObservationSample {
                  snapshot: ObservationSnapshot {
                      window,
-@@ -138,6 +184,8 @@ impl ObservationProvider for ToolObservationProvider {
+@@ -140,6 +186,8 @@ impl ObservationProvider for ToolObservationProvider {
              .invoke(window_state_observation_args(
                  pid,
                  window_id,
@@ -334,10 +334,10 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
                  include_elements,
                  include_screenshot,
              ))
-@@ -158,6 +206,22 @@ impl ObservationProvider for ToolObservationProvider {
-             .and_then(|value| value.get("elements_complete"))
+@@ -154,6 +202,22 @@ impl ObservationProvider for ToolObservationProvider {
              .and_then(Value::as_bool)
-             == Some(true);
+             != Some(true);
+         let complete = structured.is_some_and(observed_complete);
 +        let observed_window = window.or_else(|| {
 +            let bounds = structured
 +                .and_then(|value| value.get("window_bounds"))
@@ -357,7 +357,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          let visual_evidence = state
              .content
              .into_iter()
-@@ -166,7 +230,7 @@ impl ObservationProvider for ToolObservationProvider {
+@@ -162,7 +226,7 @@ impl ObservationProvider for ToolObservationProvider {
  
          Ok(ObservationSample {
              snapshot: ObservationSnapshot {
@@ -366,7 +366,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
                  elements,
                  element_source_trusted: trusted,
                  elements_complete: complete,
-@@ -179,13 +243,16 @@ impl ObservationProvider for ToolObservationProvider {
+@@ -202,13 +266,16 @@ fn observed_complete(structured: &Value) -> bool {
  fn window_state_observation_args(
      pid: i64,
      window_id: u64,
@@ -385,7 +385,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          "include_screenshot": include_screenshot,
          // Internal direct-tool flag: verification must not refresh the
          // shared action index/token cache.
-@@ -193,7 +260,11 @@ fn window_state_observation_args(
+@@ -216,7 +283,11 @@ fn window_state_observation_args(
          // public dispatch. Direct platform-tool invocation is the
          // trusted in-process channel for this non-mutating mode.
          "_observation_only": true,
@@ -398,7 +398,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
  }
  
  fn tool_error_text(result: &ToolResult, fallback: &str) -> String {
-@@ -279,6 +350,33 @@ impl Tool for VerifyStateTool {
+@@ -302,6 +373,33 @@ impl Tool for VerifyStateTool {
              .expect
              .iter()
              .any(|predicate| predicate.element.is_some());
@@ -432,7 +432,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          let started = tokio::time::Instant::now();
          let deadline = started + Duration::from_millis(timeout_ms);
          let mut samples = 0u64;
-@@ -289,7 +387,14 @@ impl Tool for VerifyStateTool {
+@@ -312,7 +410,14 @@ impl Tool for VerifyStateTool {
              samples += 1;
              let outcomes = match self
                  .provider
@@ -448,7 +448,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
                  .await
              {
                  Ok(sample) => evaluate_predicates(&input.expect, &sample.snapshot),
-@@ -341,7 +446,13 @@ impl Tool for VerifyStateTool {
+@@ -364,7 +469,13 @@ impl Tool for VerifyStateTool {
          if input.include_screenshot == Some(true) {
              if let Ok(evidence) = self
                  .provider
@@ -463,7 +463,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
                  .await
              {
                  result.content.extend(evidence.visual_evidence);
-@@ -558,7 +669,7 @@ fn evaluate_element(
+@@ -581,7 +692,7 @@ fn evaluate_element(
      };
      let all_matches: Vec<&Value> = elements
          .iter()
@@ -472,7 +472,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
          .collect();
      // Observations may include display-only rows (static text, read-only
      // values) next to the addressable controls. A control's visible caption
-@@ -673,7 +784,10 @@ fn evaluate_element(
+@@ -696,7 +807,10 @@ fn evaluate_element(
      )
  }
  
@@ -484,7 +484,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
      if let Some(role) = selector.role.as_deref() {
          if !element
              .get("role")
-@@ -832,14 +946,23 @@ mod tests {
+@@ -855,14 +969,23 @@ mod tests {
  
      #[test]
      fn observation_args_request_only_needed_modalities() {
@@ -509,8 +509,8 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
 +        assert_eq!(private_window_only["session"], json!("private-test"));
      }
  
-     #[test]
-@@ -1204,6 +1327,7 @@ mod tests {
+     fn value_of(role: &str, value: &str) -> StatePredicate {
+@@ -1373,6 +1496,7 @@ mod tests {
              &self,
              _pid: i64,
              _window_id: u64,
@@ -518,7 +518,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
              _include_elements: bool,
              include_screenshot: bool,
          ) -> Result<ObservationSample, String> {
-@@ -1391,6 +1515,7 @@ mod tests {
+@@ -1560,6 +1684,7 @@ mod tests {
              &self,
              _pid: i64,
              _window_id: u64,
@@ -527,7 +527,7 @@ index 54fcf78b70fedb6c494655617f9ce77162d76aaa..bb3c6ec767adce66ce69cba1cb83f5a0
              _include_screenshot: bool,
          ) -> Result<ObservationSample, String> {
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/history.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/history.rs
-index 1f3d927b787b643e8f1b62e1b3e2dc74bf674ef5..927fbf832bcc3556a8ca5d9fe9a2221344c56059 100644
+index 535e4ceabdafcb64cece78f6a31fec76e084d013..63f992b19e317ca9df69bb6afe871ed02501279c 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/history.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/history.rs
 @@ -2196,6 +2196,7 @@ fn evidence_name(value: ProjectedEvidenceKind) -> &'static str {
@@ -539,10 +539,10 @@ index 1f3d927b787b643e8f1b62e1b3e2dc74bf674ef5..927fbf832bcc3556a8ca5d9fe9a22213
  }
  
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-index 790875ce327a1f277a575a439add5bb9cb997866..166cb919ca49b599197567f7104667927eaef280 100644
+index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc1120eb30d99 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-@@ -448,6 +448,27 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
+@@ -523,6 +523,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
              .0
      }
  
@@ -561,20 +561,56 @@ index 790875ce327a1f277a575a439add5bb9cb997866..166cb919ca49b599197567f710466792
 +            return None;
 +        }
 +        let inner = self.inner.lock().ok()?;
-+        let snapshot = inner.lanes.get(&pid)?.iter().find(|entry| {
-+            entry.window_id == window_id && entry.screenshot_owner.as_deref() == session
-+        })?;
++        let snapshot = inner
++            .lanes
++            .get(&pid)?
++            .iter()
++            .find(|entry| entry.is_for(session, window_id) && entry.semantic)?;
 +        Some(read(&snapshot.payload))
 +    }
 +
      /// Publish the latest runtime-owned snapshot and its screenshot coordinate frame,
      /// returning its id and the ids of the snapshots it replaced or evicted.
      ///
+@@ -1135,6 +1158,33 @@ mod tests {
+     use super::*;
+     use crate::element_token::token_for;
+     use crate::snapshot_test_support::Payload;
++
++    #[test]
++    fn private_payload_lookup_respects_exact_session_and_window() {
++        let cache = SnapshotStore::new();
++        cache
++            .publish_for_session(10, 20, Payload(vec![1]), Some("private-lookup-a"), None)
++            .unwrap();
++        cache
++            .publish_for_session(10, 20, Payload(vec![7, 8]), Some("private-lookup-b"), None)
++            .unwrap();
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, Some("private-lookup-a"), |p| p.len()),
++            Some(1)
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, Some("private-lookup-b"), |p| p.len()),
++            Some(2)
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, None, |p| p.len()),
++            None
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 21, Some("private-lookup-a"), |p| p.len()),
++            None
++        );
++    }
+     use std::sync::atomic::{AtomicUsize, Ordering};
+ 
+     #[test]
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs
-index af9c4c5a745f51101d7655c890bfc88030ae3c55..498f0a83ed1468c54a0d417c6bf3a27b0c533859 100644
+index 7c87c7f3475de02fbb3f76c639ea13503d61f60d..79a17688800f7a8f31b8c6f8338dd7c376d4af54 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs
-@@ -3602,15 +3602,23 @@ fn requires_desktop_coordination(tool: &str, args: &Value, independent_lane: boo
+@@ -3862,15 +3862,23 @@ pub(crate) fn requires_desktop_coordination(
      if !is_physical_desktop_action(tool) {
          return false;
      }
@@ -602,7 +638,7 @@ index af9c4c5a745f51101d7655c890bfc88030ae3c55..498f0a83ed1468c54a0d417c6bf3a27b
  }
  
  /// Bucket that owns the processes a call is allowed to terminate.
-@@ -6559,6 +6567,31 @@ resources:
+@@ -8177,6 +8185,31 @@ resources:
                  .extend(fields.as_object().unwrap().clone());
              assert!(requires_desktop_coordination("drag", &args, true), "{args}");
          }
@@ -647,7 +683,7 @@ index 8c32647a0f185d103ae2cfc1fe1da5c130502e3b..26802d32464b549883ef4c512cbf14a4
    "cua_driver_is_available_v1",
    "cua_driver_metadata_json_v1",
 diff --git a/libs/cua-driver/rust/crates/cua-driver-sdk/src/abi.rs b/libs/cua-driver/rust/crates/cua-driver-sdk/src/abi.rs
-index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5dff8e8873 100644
+index 0a355efb4a3cf3a7420f6f65e93355904d8e96a1..7caec38cc87fc7ba6f9d5eb8a9e4842b8c1e37c8 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-sdk/src/abi.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-sdk/src/abi.rs
 @@ -9,7 +9,10 @@
@@ -760,12 +796,12 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
 +        .map_err(driver_failure)
 +}
 +
- fn abi_executor() -> Result<&'static tokio::runtime::Runtime, AbiFailure> {
-     static EXECUTOR: OnceLock<Result<tokio::runtime::Runtime, String>> = OnceLock::new();
-     match EXECUTOR.get_or_init(|| {
-@@ -619,7 +688,46 @@ pub unsafe extern "C" fn cua_driver_create_v1(
-         };
-         let runtime_options = runtime_options_from_abi(options)?;
+ #[derive(Debug)]
+ struct AbiExecutor {
+     runtime: tokio::runtime::Runtime,
+@@ -776,7 +845,46 @@ pub unsafe extern "C" fn cua_driver_create_v1(
+         // that contract instead of returning virtualized results later.
+         require_physical_pixel_executor()?;
          let runtime = DriverRuntime::create(runtime_options).map_err(runtime_create_failure)?;
 -        *out_handle = Box::into_raw(Box::new(CuaDriverHandle { runtime }));
 +        *out_handle = Box::into_raw(Box::new(CuaDriverHandle {
@@ -811,19 +847,24 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          Ok(())
      })
  }
-@@ -653,7 +761,10 @@ pub unsafe extern "C" fn cua_driver_is_available_v1(
+@@ -810,10 +918,12 @@ pub unsafe extern "C" fn cua_driver_is_available_v1(
                  "out_available must not be null",
              )
          })?;
--        *out_available = driver.runtime.is_running();
+-        // `runtime.is_running()` only describes shutdown state. An embedded
+-        // Windows runtime is also unavailable once its owned executor has
+-        // lost the physical-pixel DPI contract.
+-        *out_available = driver.runtime.is_running() && require_physical_pixel_executor().is_ok();
 +        *out_available = match &driver.backend {
-+            AbiDriverBackend::Embedded(runtime) => runtime.is_running(),
++            AbiDriverBackend::Embedded(runtime) => {
++                runtime.is_running() && require_physical_pixel_executor().is_ok()
++            }
 +            AbiDriverBackend::Daemon(client) => client.is_available(),
 +        };
          Ok(())
      })
  }
-@@ -667,16 +778,28 @@ pub unsafe extern "C" fn cua_driver_metadata_json_v1(
+@@ -827,16 +937,28 @@ pub unsafe extern "C" fn cua_driver_metadata_json_v1(
  ) -> CuaDriverStatus {
      with_ffi_guard(out_error, || {
          let driver = required_handle(handle)?;
@@ -859,7 +900,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          Ok(())
      })
  }
-@@ -690,19 +813,27 @@ pub unsafe extern "C" fn cua_driver_list_tools_json_v1(
+@@ -850,19 +972,27 @@ pub unsafe extern "C" fn cua_driver_list_tools_json_v1(
  ) -> CuaDriverStatus {
      with_ffi_guard(out_error, || {
          let driver = required_handle(handle)?;
@@ -897,35 +938,23 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          Ok(())
      })
  }
-@@ -763,19 +894,35 @@ pub unsafe extern "C" fn cua_driver_invoke_v1(
+@@ -923,11 +1053,28 @@ pub unsafe extern "C" fn cua_driver_invoke_v1(
                  "tool arguments must be a JSON object",
              ));
          }
--        let runtime = driver.runtime.clone();
+-        *out_operation = start_invoke_completion(
+-            driver.runtime.clone(),
+-            name,
+-            arguments,
+-            InvokeMode::Regular,
 +        let backend = driver.backend.clone();
-         let executor = abi_executor()?.handle().clone();
-         *out_operation = spawn_completion(
-             executor,
-             async move {
--                let result = runtime.invoke(&name, arguments).await.ok_or_else(|| {
--                    AbiFailure::new(
--                        CuaDriverStatus::Shutdown,
--                        "the Cua Driver SDK has been shut down",
--                    )
--                })?;
--                serde_json::to_string(&result)
--                    .map_err(|error| AbiFailure::new(CuaDriverStatus::Internal, error.to_string()))
++        let executor = abi_executor()?.handle().clone();
++        *out_operation = spawn_completion(
++            executor,
++            async move {
 +                match backend {
 +                    AbiDriverBackend::Embedded(runtime) => {
-+                        let result = runtime.invoke(&name, arguments).await.ok_or_else(|| {
-+                            AbiFailure::new(
-+                                CuaDriverStatus::Shutdown,
-+                                "the Cua Driver SDK has been shut down",
-+                            )
-+                        })?;
-+                        serde_json::to_string(&result).map_err(|error| {
-+                            AbiFailure::new(CuaDriverStatus::Internal, error.to_string())
-+                        })
++                        invoke_runtime_to_json(runtime, name, arguments, InvokeMode::Regular).await
 +                    }
 +                    AbiDriverBackend::Daemon(client) => {
 +                        let arguments_json =
@@ -939,13 +968,19 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
 +                        Ok(result.raw_json)
 +                    }
 +                }
-             },
++            },
              callback,
              context,
-@@ -815,45 +962,74 @@ pub unsafe extern "C" fn cua_driver_session_create_v1(
+         )?;
+@@ -966,50 +1113,75 @@ pub unsafe extern "C" fn cua_driver_session_create_v1(
                  "public_session must not be empty",
              ));
          }
+-        // Creating a trusted session is a new GUI-work admission boundary. Do
+-        // not issue fresh authority after the embedded executor has lost the
+-        // physical-pixel DPI contract; cleanup of existing sessions remains
+-        // allowed.
+-        require_physical_pixel_executor()?;
 -        let capability_manifest = options
 -            .capability_manifest_path()?
 -            .map(|path| {
@@ -958,6 +993,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
 -                        )
 +        let session_backend = match &driver.backend {
 +            AbiDriverBackend::Embedded(runtime) => {
++                require_physical_pixel_executor()?;
 +                let capability_manifest = options
 +                    .capability_manifest_path()?
 +                    .map(|path| {
@@ -1054,7 +1090,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          Ok(())
      })
  }
-@@ -927,19 +1103,35 @@ pub unsafe extern "C" fn cua_driver_session_invoke_v1(
+@@ -1083,19 +1255,35 @@ pub unsafe extern "C" fn cua_driver_session_invoke_v1(
                  "tool arguments must be a JSON object",
              ));
          }
@@ -1099,13 +1135,13 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
              },
              callback,
              context,
-@@ -972,12 +1164,17 @@ pub unsafe extern "C" fn cua_driver_shutdown_v1(
+@@ -1128,12 +1316,17 @@ pub unsafe extern "C" fn cua_driver_shutdown_v1(
              )
          })?;
          *out_operation = ptr::null_mut();
 -        let runtime = driver.runtime.clone();
 +        let backend = driver.backend.clone();
-         let executor = abi_executor()?.handle().clone();
+         let executor = abi_executor_for_cleanup()?.handle().clone();
          *out_operation = spawn_completion(
              executor,
              async move {
@@ -1119,7 +1155,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
                  Ok("null".into())
              },
              callback,
-@@ -1214,7 +1411,8 @@ impl NativeAbiDriver {
+@@ -1370,7 +1563,8 @@ impl NativeAbiDriver {
                  .cast::<CuaDriverHandle>()
                  .as_ref()
                  .expect("successful ABI creation returns a non-null handle")
@@ -1129,8 +1165,8 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
                  .runtime_scope_key()
          };
          Ok(Self {
-@@ -1260,7 +1458,10 @@ impl NativeAbiDriver {
-     pub(crate) fn create_for_host(options: RuntimeOptions) -> Result<Self, DriverError> {
+@@ -1419,7 +1613,10 @@ impl NativeAbiDriver {
+         })?;
          let runtime = DriverRuntime::create(options).map_err(map_runtime_create_error)?;
          let runtime_scope_key = runtime.runtime_scope_key();
 -        let handle = Box::into_raw(Box::new(CuaDriverHandle { runtime })).cast::<ffi::Handle>();
@@ -1141,7 +1177,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          Ok(Self {
              handle: Mutex::new(handle),
              runtime_scope_key,
-@@ -1312,7 +1513,8 @@ impl NativeAbiDriver {
+@@ -1471,7 +1668,8 @@ impl NativeAbiDriver {
              self.raw_handle()
                  .cast::<CuaDriverHandle>()
                  .as_ref()
@@ -1151,7 +1187,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          }
      }
  
-@@ -1321,7 +1523,8 @@ impl NativeAbiDriver {
+@@ -1480,14 +1678,20 @@ impl NativeAbiDriver {
              self.raw_handle()
                  .cast::<CuaDriverHandle>()
                  .as_ref()
@@ -1161,7 +1197,31 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          }
      }
  
-@@ -1449,7 +1652,8 @@ impl NativeAbiDriver {
+     pub(crate) fn set_awaiting_permissions(&self, awaiting: bool) {
+         unsafe {
+-            if let Some(handle) = self.raw_handle().cast::<CuaDriverHandle>().as_ref() {
+-                handle.runtime.set_awaiting_permissions(awaiting);
++            if let Some(runtime) = self
++                .raw_handle()
++                .cast::<CuaDriverHandle>()
++                .as_ref()
++                .and_then(CuaDriverHandle::embedded_runtime)
++            {
++                runtime.set_awaiting_permissions(awaiting);
+             }
+         }
+     }
+@@ -1497,7 +1701,8 @@ impl NativeAbiDriver {
+             self.raw_handle()
+                 .cast::<CuaDriverHandle>()
+                 .as_ref()
+-                .and_then(|handle| handle.runtime.permissions_pending_refusal())
++                .and_then(CuaDriverHandle::embedded_runtime)
++                .and_then(|runtime| runtime.permissions_pending_refusal())
+         }?;
+         serde_json::to_value(refusal).ok()
+     }
+@@ -1626,7 +1831,8 @@ impl NativeAbiDriver {
                      .cast::<CuaDriverHandle>()
                      .as_ref()
                      .expect("live ABI handle is non-null")
@@ -1171,7 +1231,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
                      .clone()
              }
          };
-@@ -1478,7 +1682,8 @@ impl NativeAbiDriver {
+@@ -1711,7 +1917,8 @@ impl NativeAbiDriver {
                      .cast::<CuaDriverHandle>()
                      .as_ref()
                      .expect("live ABI handle is non-null")
@@ -1181,7 +1241,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
                      .clone()
              }
          };
-@@ -1631,7 +1836,8 @@ mod tests {
+@@ -1864,7 +2071,8 @@ mod tests {
          assert_eq!(CuaDriverStatus::RuntimeConflict as i32, 8);
          assert!(cua_driver_abi_is_compatible_v1(1, 0));
          assert!(cua_driver_abi_is_compatible_v1(1, 1));
@@ -1191,7 +1251,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
          assert!(!cua_driver_abi_is_compatible_v1(2, 0));
      }
  
-@@ -1641,7 +1847,7 @@ mod tests {
+@@ -1914,7 +2122,7 @@ mod tests {
          assert!(header.contains("Do not edit"));
          for declaration in [
              "#define CUA_DRIVER_ABI_MAJOR 1",
@@ -1200,7 +1260,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
              "#define CUA_DRIVER_ABI_PATCH 0",
              "CUA_DRIVER_STATUS_OK = 0",
              "CUA_DRIVER_STATUS_INVALID_ARGUMENT = 1",
-@@ -1656,6 +1862,7 @@ mod tests {
+@@ -1929,6 +2137,7 @@ mod tests {
              "cua_driver_abi_is_compatible_v1",
              "cua_driver_buffer_free_v1",
              "cua_driver_create_v1",
@@ -1208,7 +1268,7 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
              "cua_driver_destroy_v1",
              "cua_driver_is_available_v1",
              "cua_driver_metadata_json_v1",
-@@ -1704,6 +1911,23 @@ mod tests {
+@@ -1977,6 +2186,23 @@ mod tests {
          assert!(handle.is_null());
      }
  
@@ -1233,10 +1293,10 @@ index 999b5aad6068df8bacacfd8809e8b544236deb02..b630157e434ef1853b2db4905c83fb5d
      fn abi_can_own_two_runtime_handles_concurrently() {
          let _runtime_test = crate::runtime::TEST_RUNTIME_LOCK.blocking_lock();
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/mcp_envelope.rs b/libs/cua-driver/rust/crates/cua-driver/src/mcp_envelope.rs
-index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b97e513d1 100644
+index 61691924f7d14e245731f7db3689373f391862fb..b195aa7cbee479dc4d70de3c31ffa1535ebbcf41 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/mcp_envelope.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/mcp_envelope.rs
-@@ -15,7 +15,8 @@ use cua_driver_core::server::{
+@@ -16,7 +16,8 @@ use cua_driver_core::server::{
  };
  use serde::Deserialize;
  use serde_json::{json, Value};
@@ -1246,7 +1306,7 @@ index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b
  use std::sync::Arc;
  use std::time::Duration;
  use tokio::io::{
-@@ -26,6 +27,28 @@ pub(crate) const CAPABILITY: &str = "ai.cua.driver.envelopes";
+@@ -27,6 +28,28 @@ pub(crate) const CAPABILITY: &str = "ai.cua.driver.envelopes";
  const PREFIX: &str = "cua/driver/v1/";
  const MAX_LINE: usize = 1024 * 1024;
  const MAX_PENDING: usize = 32;
@@ -1275,7 +1335,7 @@ index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b
  
  pub(crate) fn configured() -> anyhow::Result<bool> {
      match std::env::var("CUA_DRIVER_MCP_ENVELOPES") {
-@@ -163,7 +186,8 @@ where
+@@ -164,7 +187,8 @@ where
      };
      let writer = Arc::new(tokio::sync::Mutex::new(writer));
      let mut line = Vec::new();
@@ -1285,7 +1345,7 @@ index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b
      let mut pending = HashSet::new();
      let mut reaper = tokio::time::interval(Duration::from_secs(30));
      let mut session_observed = false;
-@@ -251,13 +275,17 @@ where
+@@ -257,13 +281,17 @@ where
          let writer = writer.clone();
          let sdk = sdk.clone();
          let session = session.clone();
@@ -1305,7 +1365,7 @@ index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b
                  let mut request = request;
                  crate::proxy::apply_direct_session_identity(&mut request, &session);
                  let context = request.tool_call().ok().and_then(|call| {
-@@ -405,6 +433,46 @@ mod tests {
+@@ -412,6 +440,46 @@ mod tests {
          json!({"connection_id":uuid::Uuid::new_v4().to_string(),"generation":uuid::Uuid::new_v4().to_string()})
      }
  
@@ -1353,34 +1413,33 @@ index ec310b484cc05b6ce18598501eb07196f1a527ee..6e75dd4c0c4b61468b78599154bf9c8b
      fn strict_operation_parameters_never_accept_authority_or_paths() {
          assert!(service_request(&request("open", json!({}))).is_ok());
 diff --git a/libs/cua-driver/rust/crates/platform-windows/Cargo.toml b/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
-index a1dbf7ca914ad753c7944933be0e8b96248314ed..bd40378b915e2198e812b67ef520ec56de15921f 100644
+index c62976b454f2ed14c62d1323f1ad1b7116763af3..48d41d1677080e914f1053a5ed442cbb7d9ca936 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
 +++ b/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
-@@ -55,6 +55,7 @@ windows = { version = "0.58", features = [
+@@ -57,6 +57,7 @@ windows = { version = "0.61", features = [
      # SaferCreateLevel / SaferComputeTokenFromLevel: derive the standard-user
      # token an elevated Driver uses to run isolated browsers.
      "Win32_Security_AppLocker",
 +    "Win32_Security_Authorization",
      "Win32_System_Com",
-     "Win32_Storage_Xps",
-     "Win32_Storage_FileSystem",
+     # VARIANT and the UIA/MSAA methods that take or return it.
+     "Win32_System_Ole",
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs b/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
-index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f23db6e147 100644
+index d345c47b070b8451bf8c5f114d59b150745efddf..e0dc8db35093c253d98b835ce529e53c645ab395 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
-@@ -43,8 +43,8 @@ use crate::browser_standard_user::{
+@@ -44,7 +44,8 @@ use crate::browser_standard_user::{
  };
- use windows::core::PCWSTR;
+ use windows::core::{BOOL, PCWSTR};
  use windows::Win32::Foundation::{
--    CloseHandle, BOOL, ERROR_INSUFFICIENT_BUFFER, E_ACCESSDENIED, FILETIME, HWND, LPARAM, NO_ERROR,
--    RECT,
-+    CloseHandle, LocalFree, BOOL, ERROR_INSUFFICIENT_BUFFER, E_ACCESSDENIED, FILETIME, HANDLE,
-+    HLOCAL, HWND, LPARAM, NO_ERROR, RECT,
+-    CloseHandle, ERROR_INSUFFICIENT_BUFFER, E_ACCESSDENIED, FILETIME, HWND, LPARAM, NO_ERROR, RECT,
++    CloseHandle, LocalFree, ERROR_INSUFFICIENT_BUFFER, E_ACCESSDENIED, FILETIME, HANDLE, HLOCAL,
++    HWND, LPARAM, NO_ERROR, RECT,
  };
  use windows::Win32::Graphics::Gdi::{
      EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, HDC, HMONITOR, MONITORINFO,
-@@ -55,17 +55,24 @@ use windows::Win32::NetworkManagement::IpHelper::{
-     MIB_TCPTABLE_OWNER_PID, MIB_TCP_STATE_LISTEN, TCP_TABLE_OWNER_PID_LISTENER,
+@@ -55,17 +56,24 @@ use windows::Win32::NetworkManagement::IpHelper::{
+     MIB_TCPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_LISTENER,
  };
  use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 +use windows::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
@@ -1401,14 +1460,14 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
  use windows::Win32::System::Com::CoTaskMemFree;
  use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
  use windows::Win32::System::Threading::{
--    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
--    PROCESS_QUERY_LIMITED_INFORMATION,
+-    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, CREATE_NO_WINDOW,
+-    PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
 +    GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW,
-+    PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
++    CREATE_NO_WINDOW, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
  };
  use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
  use windows::Win32::UI::Shell::{
-@@ -431,9 +438,10 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
+@@ -439,9 +447,10 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
      // Driver's own token, or the standard-user token an elevated Driver
      // derives) from executing a browser tree that it can modify. The probe
      // uses the calling thread's effective token, so a caller impersonating
@@ -1422,7 +1481,7 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
      let wide = path
          .as_os_str()
          .encode_wide()
-@@ -461,37 +469,128 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
+@@ -469,37 +478,141 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
              ("write_owner", WRITE_OWNER.0),
          ]
      };
@@ -1457,10 +1516,6 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
 -            Ok(handle) => {
 -                let _ = unsafe { CloseHandle(handle) };
 -                return WriteProbe::Granted(name);
--            }
--            Err(error) if error.code() == E_ACCESSDENIED => {}
--            Err(error) => {
--                return WriteProbe::Failed(format!("{name} probe failed closed: {error}"))
 +        for &(name, right) in rights {
 +            match unsafe {
 +                CreateFileW(
@@ -1482,7 +1537,10 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
 +                    return WriteProbe::Failed(format!("{name} link probe failed closed: {error}"))
 +                }
              }
-         }
+-            Err(error) if error.code() == E_ACCESSDENIED => {}
+-            Err(error) => {
+-                return WriteProbe::Failed(format!("{name} probe failed closed: {error}"))
++        }
 +        return WriteProbe::Denied;
 +    }
 +
@@ -1510,14 +1568,27 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
 +    }
 +
 +    let mut process_token = HANDLE::default();
-+    if let Err(error) = unsafe {
-+        OpenProcessToken(
-+            GetCurrentProcess(),
++    let token_result = unsafe {
++        use windows::Win32::Foundation::ERROR_NO_TOKEN;
++        use windows::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
++        match OpenThreadToken(
++            GetCurrentThread(),
 +            TOKEN_QUERY | TOKEN_DUPLICATE,
++            true,
 +            &mut process_token,
-+        )
-+    } {
-+        let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++        ) {
++            Err(error) if error.code() == windows::core::HRESULT::from_win32(ERROR_NO_TOKEN.0) => {
++                OpenProcessToken(
++                    GetCurrentProcess(),
++                    TOKEN_QUERY | TOKEN_DUPLICATE,
++                    &mut process_token,
++                )
+             }
++            result => result,
+         }
++    };
++    if let Err(error) = token_result {
++        let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +        return WriteProbe::Failed(format!("process token probe failed closed: {error}"));
      }
 -    WriteProbe::Denied
@@ -1531,7 +1602,7 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
 +        )
 +    } {
 +        let _ = unsafe { CloseHandle(process_token) };
-+        let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++        let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +        return WriteProbe::Failed(format!("token duplication probe failed closed: {error}"));
 +    }
 +    let _ = unsafe { CloseHandle(process_token) };
@@ -1562,7 +1633,7 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
 +    };
 +
 +    let _ = unsafe { CloseHandle(impersonation_token) };
-+    let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++    let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +
 +    if let Err(error) = access_result {
 +        return WriteProbe::Failed(format!("access-check probe failed closed: {error}"));
@@ -1577,7 +1648,7 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
  }
  
  /// Outcome of resolving and probing one isolated-launch candidate.
-@@ -3125,29 +3224,59 @@ mod tests {
+@@ -3181,29 +3294,59 @@ mod tests {
              );
          };
  
@@ -1659,10 +1730,10 @@ index 8e33670b021e7cba808487e203bc739ddb3f7463..4ee4ad51703f201c1de8bae3ea31c1f2
          }
  
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
-index b48c4b808d469f244a1f514011722bdd5c486edb..af398c292b98b300c40afb92614cb7784495b51e 100644
+index d52b1b1fcaea6c0dc2774c3f51aa77c42ff1d879..2f17e4fef276f70c5bbb9536ca6dd202ae9100f4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
-@@ -294,6 +294,48 @@ pub fn read_class_name(hwnd: u64) -> String {
+@@ -294,6 +294,49 @@ pub fn read_class_name(hwnd: u64) -> String {
      String::from_utf16_lossy(&buf[..n as usize])
  }
  
@@ -1671,7 +1742,8 @@ index b48c4b808d469f244a1f514011722bdd5c486edb..af398c292b98b300c40afb92614cb778
 +/// ordinary WinForms, so a false-negative here must not silently select the
 +/// classic HWND message adapter.
 +pub fn has_xaml_island_descendant(hwnd: u64) -> bool {
-+    use windows::Win32::Foundation::{BOOL, FALSE, HWND, LPARAM, TRUE};
++    use windows::core::BOOL;
++    use windows::Win32::Foundation::{FALSE, HWND, LPARAM, TRUE};
 +    use windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW};
 +
 +    if hwnd == 0 {
@@ -1700,7 +1772,7 @@ index b48c4b808d469f244a1f514011722bdd5c486edb..af398c292b98b300c40afb92614cb778
 +    let mut scan = Scan { found: false };
 +    unsafe {
 +        let _ = EnumChildWindows(
-+            HWND(hwnd as *mut _),
++            Some(HWND(hwnd as *mut _)),
 +            Some(child_cb),
 +            LPARAM(&mut scan as *mut Scan as isize),
 +        );
@@ -1712,10 +1784,10 @@ index b48c4b808d469f244a1f514011722bdd5c486edb..af398c292b98b300c40afb92614cb778
  /// `delivery_mode:"background"` would silently drop.
  pub fn background_unavailable_error(
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
-index d9d2665ed0f65c76dce0becf139b6492c63213d0..58fb326b10bc8a807dae3659239624aad86778d1 100644
+index 0a05a16d163ff0aa4337a58e6a61e72f4ddeec02..d72f9afe7be9e4376679fd67a58d20093a7caa72 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
-@@ -113,6 +113,33 @@ unsafe fn process_integrity_rid(process: HANDLE) -> Option<u32> {
+@@ -115,6 +115,33 @@ unsafe fn process_integrity_rid(process: HANDLE) -> Option<u32> {
      Some(*rid_ptr)
  }
  
@@ -1750,7 +1822,7 @@ index d9d2665ed0f65c76dce0becf139b6492c63213d0..58fb326b10bc8a807dae3659239624aa
  /// blocked by UIPI (User Interface Privilege Isolation), return a diagnostic
  /// string the caller should surface as an actionable error. Otherwise `None`.
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
-index 82cfecc8679199ed02c35abddc31185676e3a58a..47f561507c547eae6e25db5183a8b562dc6af7a8 100644
+index f140d4d2b15ce4aa5dd217f4c410327f056960b0..57725be5647c57835f1da29af6b4fc3cca07158f 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
 @@ -162,6 +162,56 @@ pub fn post_click_screen(root: u64, sx: i32, sy: i32, count: usize, button: &str
@@ -1786,7 +1858,7 @@ index 82cfecc8679199ed02c35abddc31185676e3a58a..47f561507c547eae6e25db5183a8b562
 +    let _noact = crate::input::NoActivateGuard::arm(target);
 +    unsafe {
 +        PostMessageW(
-+            target,
++            Some(target),
 +            WM_MOUSEMOVE,
 +            WPARAM(0),
 +            make_lparam(client.x, client.y),
@@ -1811,22 +1883,22 @@ index 82cfecc8679199ed02c35abddc31185676e3a58a..47f561507c547eae6e25db5183a8b562
  fn post_click_on(hwnd: HWND, x: i32, y: i32, count: usize, button: &str) -> Result<()> {
      // UIPI check — Medium-IL daemon → High-IL target silently drops mouse
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-index bab5949d38d2887e43ac88d7eea0235d3185be12..eb3c0d3f631fb47e91a2c7dc01a5e3ba556f38b5 100644
+index 65bbd119bb06a4fcc7044aa7d33a914f7c2be99b..7e5705caadbf78aa3207116feceb11ebcee067b8 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-@@ -27,6 +27,7 @@
- use cua_driver_core::tool::ToolRegistry;
- 
+@@ -29,6 +29,7 @@ use cua_driver_core::tool::ToolRegistry;
  pub mod diagnostics;
+ #[cfg(target_os = "windows")]
+ pub mod dpi;
 +pub mod execution_environment;
  pub mod health_report;
  pub mod overlay;
- pub mod pip;
+ pub mod recording_hooks;
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/msaa.rs b/libs/cua-driver/rust/crates/platform-windows/src/msaa.rs
-index f1d9d19feb079ed2c60631877d7cb604faca0e3f..6f8d7a7764233cfef6c562a1d53806e91611c0ca 100644
+index 0804ee8a8130b5e7c9f8eae40b2a4f7afdbec9f5..2b4bc5ffaa0ded3472da4d132d517aefc51d251d 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/msaa.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/msaa.rs
-@@ -67,6 +67,47 @@ const ROLE_SYSTEM_SPLITBUTTON: i32 = 0x3E;
+@@ -68,6 +68,47 @@ const ROLE_SYSTEM_SPLITBUTTON: i32 = 0x3E;
  const MAX_DEPTH: usize = 25;
  const MAX_TOTAL_ELEMENTS: usize = 5000;
  
@@ -1875,7 +1947,7 @@ index f1d9d19feb079ed2c60631877d7cb604faca0e3f..6f8d7a7764233cfef6c562a1d53806e9
  /// for SAL/VCL targets where the UIA walker would hang.
  pub fn walk_msaa_tree(hwnd: u64) -> UiaTreeResult {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/click.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/click.rs
-index d012a6bb60cca8bdbe135aed55b292bebb50561c..50fcbd2b4d55257bfe9fce8b1b2b7ea93d2dc13d 100644
+index 8b35a1d8b74f78d2a10d4b0d574b8dd8f33169e3..d05a27676fcead8f4fb0b3e1fe0ea576d3d8e65e 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/click.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/click.rs
 @@ -1,6 +1,7 @@
@@ -1942,7 +2014,7 @@ index d012a6bb60cca8bdbe135aed55b292bebb50561c..50fcbd2b4d55257bfe9fce8b1b2b7ea9
              if !is_windowless_desktop_action(&args) {
                  return ToolResult::error(
                      "click: x,y given with no pid/window_id requires scope=\"desktop\"; \
-@@ -403,6 +430,18 @@ impl Tool for ClickTool {
+@@ -411,6 +438,18 @@ impl Tool for ClickTool {
                  }
              }));
          }
@@ -1961,7 +2033,7 @@ index d012a6bb60cca8bdbe135aed55b292bebb50561c..50fcbd2b4d55257bfe9fce8b1b2b7ea9
          // Optional `action` arg picks among the actions exposed in the
          // accessibility tree. Today this only changes behavior for MSAA
          // BUTTONDROPDOWN: `"expand"` clicks the right-edge (dropdown arrow
-@@ -417,6 +456,16 @@ impl Tool for ClickTool {
+@@ -425,6 +464,16 @@ impl Tool for ClickTool {
          // Resolve HWND: explicit, or auto from pid.
          let hwnd = match hwnd_opt {
              Some(h) => h,
@@ -1978,7 +2050,7 @@ index d012a6bb60cca8bdbe135aed55b292bebb50561c..50fcbd2b4d55257bfe9fce8b1b2b7ea9
              None => {
                  let windows = tokio::task::spawn_blocking({
                      let admitted = admitted.clone();
-@@ -479,6 +528,70 @@ impl Tool for ClickTool {
+@@ -487,6 +536,70 @@ impl Tool for ClickTool {
              _ => None,
          };
  
@@ -2050,7 +2122,7 @@ index d012a6bb60cca8bdbe135aed55b292bebb50561c..50fcbd2b4d55257bfe9fce8b1b2b7ea9
              // ── MSAA dispatch (SAL/VCL targets) ────────────────────────────
              // For MSAA elements, route by role:
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/double_click.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/double_click.rs
-index b4d49c2f8a206309eb2dfd4704460fe383e1de9f..8b963837873b50c9a977c699565ee65c532dbb89 100644
+index 245f2e90c3e45060c955c8da721f2c78fa6ce3e1..80dbe6365337cc6d8984e4e39609bd311fca9421 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/double_click.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/double_click.rs
 @@ -1,6 +1,7 @@
@@ -2076,7 +2148,7 @@ index b4d49c2f8a206309eb2dfd4704460fe383e1de9f..8b963837873b50c9a977c699565ee65c
          use cua_driver_core::tool_args::ArgsExt;
          let resolved = match self.state.snapshots.resolve(pid as i32, &args) {
              Ok(r) => r,
-@@ -92,6 +101,84 @@ impl Tool for DoubleClickTool {
+@@ -97,6 +106,84 @@ impl Tool for DoubleClickTool {
              );
          }
  
@@ -2162,7 +2234,7 @@ index b4d49c2f8a206309eb2dfd4704460fe383e1de9f..8b963837873b50c9a977c699565ee65c
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/drag.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/drag.rs
-index 356b2b52e8c7502694a4b28750ac25875475d11f..5df6d9040ef40c9331346120b3253981f36c09f6 100644
+index 4b8818b48439e1c6c025427f17fe05ef0036778b..180c812062a4ca1a2b6cea99c6b236cba9b87618 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/drag.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/drag.rs
 @@ -1,6 +1,7 @@
@@ -2203,7 +2275,7 @@ index 356b2b52e8c7502694a4b28750ac25875475d11f..5df6d9040ef40c9331346120b3253981
          if args.get("scope").and_then(Value::as_str) == Some("desktop")
              && args.get("pid").is_none()
              && args.get("window_id").is_none()
-@@ -217,6 +241,180 @@ impl Tool for DragTool {
+@@ -226,6 +250,180 @@ impl Tool for DragTool {
              to_y *= ratio;
          }
  
@@ -2385,18 +2457,10 @@ index 356b2b52e8c7502694a4b28750ac25875475d11f..5df6d9040ef40c9331346120b3253981
              Some(h) => h,
              None => {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e583e8ef1da 100644
+index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda85beca32f 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-@@ -1,6 +1,7 @@
- // SPDX-License-Identifier: MIT
- // Copyright (c) 2026 Cua AI, Inc.
- 
-+use super::impl_::*;
- use async_trait::async_trait;
- use cua_driver_core::{
-     protocol::ToolResult,
-@@ -241,40 +242,80 @@ impl Tool for GetWindowStateTool {
+@@ -385,40 +385,80 @@ impl Tool for GetWindowStateTool {
                   the target app's windows, or read `launch_app`'s `windows` array.",
                  ),
              };
@@ -2508,7 +2572,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
          let app_name = tokio::task::spawn_blocking(move || {
              crate::win32::list_processes()
                  .into_iter()
-@@ -376,33 +417,52 @@ impl Tool for GetWindowStateTool {
+@@ -514,33 +554,53 @@ impl Tool for GetWindowStateTool {
          let state = self.state.clone();
          let q = query.clone();
          let out_file = screenshot_out_file.clone();
@@ -2524,7 +2588,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
 -                let mut budget =
 -                    cua_driver_core::walk_budget::WalkBudget::new(timeout_ms, max_elements);
 -                let iconic_before = crate::input::window_is_iconic(hwnd);
--                let tree =
+-                let mut tree =
 -                    crate::uia::walk_tree_budgeted(hwnd, q.as_deref(), max_depth, &mut budget);
 -                let kind = if tree.nodes.iter().any(|node| node.msaa_role.is_some()) {
 -                    crate::uia::snapshot::SnapshotKind::Msaa
@@ -2535,7 +2599,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
 +                    let mut budget =
 +                        cua_driver_core::walk_budget::WalkBudget::new(timeout_ms, max_elements);
 +                    let iconic_before = crate::input::window_is_iconic(hwnd);
-+                    let tree = if private_capture {
++                    let mut tree = if private_capture {
 +                        crate::uia::walk_tree_budgeted_private(
 +                            hwnd,
 +                            q.as_deref(),
@@ -2551,13 +2615,14 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
 +                    } else {
 +                        crate::uia::snapshot::SnapshotKind::Uia
 +                    };
-+                    let payload = crate::uia::snapshot::UiaSnapshot::from_nodes(&tree.nodes, kind)
-+                        .with_read_while_minimized(
-+                            iconic_before || crate::input::window_is_iconic(hwnd),
-+                        );
++                    let payload =
++                        crate::uia::snapshot::UiaSnapshot::from_nodes(&mut tree.nodes, kind)
++                            .with_read_while_minimized(
++                                iconic_before || crate::input::window_is_iconic(hwnd),
++                            );
 +                    Ok((tree, payload, budget.outcome()))
                  };
--                let payload = crate::uia::snapshot::UiaSnapshot::from_nodes(&tree.nodes, kind)
+-                let payload = crate::uia::snapshot::UiaSnapshot::from_nodes(&mut tree.nodes, kind)
 -                    .with_read_while_minimized(
 -                        iconic_before || crate::input::window_is_iconic(hwnd),
 -                    );
@@ -2577,7 +2642,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
                  Ok(Err(e)) => return ToolResult::error(format!("UIA walk task panicked: {e}")),
                  Err(_elapsed) => {
                      let class = crate::input::delivery::read_class_name(hwnd);
-@@ -429,43 +489,82 @@ impl Tool for GetWindowStateTool {
+@@ -567,43 +627,82 @@ impl Tool for GetWindowStateTool {
          } else {
              None
          };
@@ -2693,7 +2758,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
          });
          let result: anyhow::Result<_> =
              match tokio::time::timeout(UIA_SCREENSHOT_TIMEOUT, blocking).await {
-@@ -478,21 +577,30 @@ impl Tool for GetWindowStateTool {
+@@ -616,21 +715,30 @@ impl Tool for GetWindowStateTool {
                          "window capture did not finish within {}s",
                          UIA_SCREENSHOT_TIMEOUT.as_secs()
                      )),
@@ -2729,7 +2794,7 @@ index 46f71e799e7bed44030f96a14b508232278f0878..f193b050779bfc20640c11da023d9e58
                      let is_msaa = tr.nodes.iter().any(|node| node.msaa_role.is_some());
                      let count = tr
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/hotkey.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/hotkey.rs
-index 9636a52c48cee59b106d235a4350ffafc9badec2..d13d361b03d9042f5e78b1bd3aeb8bbf64416cec 100644
+index f1579b488a0e654a29f6a185ac587a5a4e79c435..bd75fed6035751d687ad581bc480924bac6be406 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/hotkey.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/hotkey.rs
 @@ -1,6 +1,7 @@
@@ -2740,7 +2805,7 @@ index 9636a52c48cee59b106d235a4350ffafc9badec2..d13d361b03d9042f5e78b1bd3aeb8bbf
  use async_trait::async_trait;
  use cua_driver_contract::HotkeyInput;
  use cua_driver_core::{
-@@ -86,6 +87,29 @@ impl Tool for HotkeyTool {
+@@ -126,6 +127,29 @@ impl Tool for HotkeyTool {
      async fn invoke(&self, args: Value) -> ToolResult {
          use crate::input::delivery::{DeliveryMode, EventKind};
          use cua_driver_core::tool_args::ArgsExt;
@@ -2770,7 +2835,7 @@ index 9636a52c48cee59b106d235a4350ffafc9badec2..d13d361b03d9042f5e78b1bd3aeb8bbf
          if args.get("scope").and_then(Value::as_str) == Some("desktop")
              && args.get("pid").is_none()
              && args.get("window_id").is_none()
-@@ -182,8 +206,266 @@ impl Tool for HotkeyTool {
+@@ -223,8 +247,266 @@ impl Tool for HotkeyTool {
              Err(error) => return error,
          };
          let (elem_idx, hwnd_opt, admitted) = resolved.into_parts(args.opt_u64("window_id"));
@@ -3038,10 +3103,10 @@ index 9636a52c48cee59b106d235a4350ffafc9badec2..d13d361b03d9042f5e78b1bd3aeb8bbf
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded228e67bc36 100644
+index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde1284248ff51 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-@@ -357,6 +357,7 @@ pub(crate) fn element_target_rect(
+@@ -369,6 +369,7 @@ pub(crate) fn element_target_rect(
  }
  
  use cua_driver_core::{
@@ -3049,15 +3114,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
      protocol::ToolResult,
      tool::{Tool, ToolDef, ToolRegistry},
      window_target::{PidOnlyWindowTargetGuard, WindowTargetCandidate, WindowTargetCandidates},
-@@ -621,6 +622,7 @@ pub fn load_driver_config() -> DriverConfig {
-     cfg
- }
- 
-+use cua_driver_core::expectation::ObservationProvider as _;
- use cua_driver_core::snapshot_store::ZoomContext;
- 
- pub struct ToolState {
-@@ -628,6 +630,8 @@ pub struct ToolState {
+@@ -641,6 +642,8 @@ pub struct ToolState {
      pub cursor_registry: Arc<CursorRegistry>,
      pub config: Arc<RwLock<DriverConfig>>,
      pub(crate) capture_bridge: Option<Arc<crate::capture_admission::WindowsCaptureBridge>>,
@@ -3066,7 +3123,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
  }
  
  impl ToolState {
-@@ -638,6 +642,9 @@ impl ToolState {
+@@ -651,6 +654,9 @@ impl ToolState {
              snapshots: Arc::new(Snapshots::new()),
              cursor_registry: Arc::new(CursorRegistry::new()),
              config: Arc::new(RwLock::new(load_driver_config())),
@@ -3076,7 +3133,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
              capture_bridge: capture_service
                  .map(crate::capture_admission::WindowsCaptureBridge::new),
          })
-@@ -657,6 +664,1711 @@ impl ToolState {
+@@ -670,6 +676,1711 @@ impl ToolState {
      }
  }
  
@@ -4788,7 +4845,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
  pub(crate) fn screenshot_scale(
      state: &ToolState,
      args: &Value,
-@@ -1302,9 +3014,11 @@ pub fn build_registry_with_provider(
+@@ -1318,9 +3029,11 @@ pub fn build_registry_with_provider(
      // `register_all` session_end hook (platform-macos/src/tools/mod.rs).
      let cursor_registry = state.cursor_registry.clone();
      let snapshots = state.snapshots.clone();
@@ -4800,7 +4857,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
              cursor_registry.remove(session_id);
              crate::overlay::remove_cursor(session_id.to_owned());
          });
-@@ -1337,23 +3051,24 @@ pub fn build_registry_with_provider(
+@@ -1353,23 +3066,24 @@ pub fn build_registry_with_provider(
      }));
      r.register(Box::new(
          cua_driver_core::expectation::VerifyStateTool::new(std::sync::Arc::new(
@@ -4835,7 +4892,7 @@ index b51ef4c591ab3930abfc697b836ec13b63735bef..3b5c866157b30a6c79a2eb5b8a9ded22
      r.register(pid_window_guarded(
          ClickTool {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/invoke_menu.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/invoke_menu.rs
-index 395b005825f2239af0ba7743a361fa1a04c25468..6d83f4ff36bd19a5b9d44e43fd60b705c7004d9d 100644
+index c39db723d02599fc344f9bb0d44b3c86f7d0aa8d..f446a8f4b1442951e8705a8d34cb6be1ca60e17a 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/invoke_menu.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/invoke_menu.rs
 @@ -1,6 +1,7 @@
@@ -4928,7 +4985,7 @@ index 395b005825f2239af0ba7743a361fa1a04c25468..6d83f4ff36bd19a5b9d44e43fd60b705
 +        }
 +
          let hwnd = HWND(hwnd_value as usize as *mut _);
-         if !unsafe { IsWindow(hwnd) }.as_bool() {
+         if !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
              return menu_refusal("invoke_menu: window_id is closed, stale, or invalid".into());
          }
          let mut owner_pid = 0_u32;
@@ -4939,7 +4996,7 @@ index 395b005825f2239af0ba7743a361fa1a04c25468..6d83f4ff36bd19a5b9d44e43fd60b705
          }
  
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/launch_app.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/launch_app.rs
-index 81782b88bfe27080a9267320f0f6a382505b5ef7..42da2dd7c385baa168aaedcf0dddbba943602f00 100644
+index 4993b2441f593e00302062cf50428ad284816f17..35d4e86ddbf5f520635cd2725547346fa8aaa672 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/launch_app.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/launch_app.rs
 @@ -1,6 +1,7 @@
@@ -5232,7 +5289,7 @@ index 81782b88bfe27080a9267320f0f6a382505b5ef7..42da2dd7c385baa168aaedcf0dddbba9
          // keeps the new window from grabbing focus but still renders it on
          // top of the previous frontmost window. SW_SHOWMINNOACTIVE both
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/move_cursor.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/move_cursor.rs
-index 7e82f428e5d58086be64eedd267d159fd38fab7d..df577c387c2e0c2359b50ce8624cbd1bf4299219 100644
+index 99df799d452462761807c063393bfc011158503e..7876c8583f9c93f431cb4c79848edd1cedd5d54d 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/move_cursor.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/move_cursor.rs
 @@ -1,6 +1,7 @@
@@ -5243,7 +5300,7 @@ index 7e82f428e5d58086be64eedd267d159fd38fab7d..df577c387c2e0c2359b50ce8624cbd1b
  use async_trait::async_trait;
  use cua_driver_contract::MoveCursorInput;
  use cua_driver_core::{
-@@ -27,24 +28,193 @@ impl Tool for MoveCursorTool {
+@@ -28,24 +29,193 @@ impl Tool for MoveCursorTool {
          MCURSOR_DEF.get_or_init(|| ToolDef {
              name: "move_cursor".into(),
              description:
@@ -5442,7 +5499,7 @@ index 7e82f428e5d58086be64eedd267d159fd38fab7d..df577c387c2e0c2359b50ce8624cbd1b
              let input = match parse_typed_projection::<MoveCursorInput>("move_cursor", &args) {
                  Ok(input) => input,
                  Err(error) => return error,
-@@ -61,21 +231,15 @@ impl Tool for MoveCursorTool {
+@@ -63,10 +233,9 @@ impl Tool for MoveCursorTool {
                  Err(error) => ToolResult::error(error.to_string()),
              };
          }
@@ -5456,19 +5513,8 @@ index 7e82f428e5d58086be64eedd267d159fd38fab7d..df577c387c2e0c2359b50ce8624cbd1b
          let cursor_key = resolve_cursor_key(&args);
          if !cursor_key.is_empty() {
              self.state
-                 .cursor_registry
-                 .update_position(&cursor_key, x, y);
-         }
--        // End pointing upper-left (45°) — matches Swift's
--        // `AgentCursor.animateAndWait(endAngleDegrees: 45)` convention so
--        // the cursor settles to the natural macOS-style pose.
--        // Use the acknowledged animation path so a first-ever move seeds and
--        // displays the session cursor just as reliably as a coordinate click.
-         crate::overlay::animate_cursor_to(cursor_key.clone(), x, y).await;
-         let shown = if cursor_key.is_empty() {
-             "default"
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/press_key.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/press_key.rs
-index 262cbafab559a0fd38af97670d86c70760cfaa5d..f04edadb13933ad0479b790fa64bc9b4d56f948f 100644
+index 464d55aca41e6de5223f6fa23bc731ff498315c3..0bccdb8381c3d93c6e99a34df295c50f17217883 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/press_key.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/press_key.rs
 @@ -1,6 +1,7 @@
@@ -5479,7 +5525,7 @@ index 262cbafab559a0fd38af97670d86c70760cfaa5d..f04edadb13933ad0479b790fa64bc9b4
  use async_trait::async_trait;
  use cua_driver_contract::PressKeyInput;
  use cua_driver_core::{
-@@ -67,6 +68,29 @@ impl Tool for PressKeyTool {
+@@ -134,6 +135,29 @@ impl Tool for PressKeyTool {
      async fn invoke(&self, args: Value) -> ToolResult {
          use crate::input::delivery::{DeliveryMode, EventKind};
          use cua_driver_core::tool_args::ArgsExt;
@@ -5509,7 +5555,7 @@ index 262cbafab559a0fd38af97670d86c70760cfaa5d..f04edadb13933ad0479b790fa64bc9b4
          if args.get("scope").and_then(Value::as_str) == Some("desktop")
              && args.get("pid").is_none()
              && args.get("window_id").is_none()
-@@ -115,6 +139,323 @@ impl Tool for PressKeyTool {
+@@ -183,6 +207,323 @@ impl Tool for PressKeyTool {
          };
          let (elem_idx, hwnd_opt, admitted) = resolved.into_parts(args.opt_u64("window_id"));
          let delivery = DeliveryMode::from_args(&args);
@@ -5834,7 +5880,7 @@ index 262cbafab559a0fd38af97670d86c70760cfaa5d..f04edadb13933ad0479b790fa64bc9b4
          // same validation.
  
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/right_click.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/right_click.rs
-index 9ff290441aad5edf07b6add2362899b063c56db0..f33d5a29fde5f94e0e81348ec81bbca63e918376 100644
+index a63ba8c438c9219c7c9ebd8d1ae2b597d73f4892..8ddf647f7ab6e03e7f66ce46fdaf5d07a51d9327 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/right_click.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/right_click.rs
 @@ -1,6 +1,7 @@
@@ -5845,7 +5891,7 @@ index 9ff290441aad5edf07b6add2362899b063c56db0..f33d5a29fde5f94e0e81348ec81bbca6
  use async_trait::async_trait;
  use cua_driver_core::{
      protocol::ToolResult,
-@@ -68,6 +69,14 @@ impl Tool for RightClickTool {
+@@ -69,6 +70,14 @@ impl Tool for RightClickTool {
              None => return ToolResult::error("Missing required integer field pid."),
          };
          let pid = raw_pid as u32;
@@ -5860,7 +5906,7 @@ index 9ff290441aad5edf07b6add2362899b063c56db0..f33d5a29fde5f94e0e81348ec81bbca6
          use cua_driver_core::tool_args::ArgsExt;
          let resolved = match self.state.snapshots.resolve(pid as i32, &args) {
              Ok(r) => r,
-@@ -93,6 +102,84 @@ impl Tool for RightClickTool {
+@@ -113,6 +122,84 @@ impl Tool for RightClickTool {
              );
          }
  
@@ -5946,7 +5992,7 @@ index 9ff290441aad5edf07b6add2362899b063c56db0..f33d5a29fde5f94e0e81348ec81bbca6
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
-index cbd809473c18c6134889fff402bbcb3e92d814a9..812aa8742e4898348ed940271a26ded0075e06e8 100644
+index 938eaa737da347d7467211f9747f5622e7be3aa9..e4085bdbc20937902bc1f8e0a9958a91b9583bcc 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
 @@ -1,6 +1,7 @@
@@ -6177,7 +6223,7 @@ index cbd809473c18c6134889fff402bbcb3e92d814a9..812aa8742e4898348ed940271a26ded0
 +                    };
 +                    for _ in 0..amount {
 +                        unsafe {
-+                            PostMessageW(hwnd_win, msg, WPARAM(code.0 as usize), LPARAM(0))?;
++                            PostMessageW(Some(hwnd_win), msg, WPARAM(code.0 as usize), LPARAM(0))?;
 +                        }
 +                    }
 +                    Ok(())
@@ -6245,7 +6291,7 @@ index cbd809473c18c6134889fff402bbcb3e92d814a9..812aa8742e4898348ed940271a26ded0
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/set_value.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/set_value.rs
-index 8841474b888a99869fa609550e1dda32cb493df0..16795b21bc3948ef86ca302b731b354a48f23390 100644
+index 1199444f6c9b57772896d2f4fad4b2073fff9579..973fa3eeca7c8979549bf2cd02201e9212a923b9 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/set_value.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/set_value.rs
 @@ -1,6 +1,7 @@
@@ -6286,7 +6332,7 @@ index 8841474b888a99869fa609550e1dda32cb493df0..16795b21bc3948ef86ca302b731b354a
          let resolved = match self.state.snapshots.resolve(pid as i32, &args) {
              Ok(r) => r,
              Err(e) => return e,
-@@ -83,14 +93,254 @@ impl Tool for SetValueTool {
+@@ -86,14 +96,254 @@ impl Tool for SetValueTool {
                  "set_value requires a UIA element; MSAA value writes are unsupported.",
              );
          }
@@ -6543,7 +6589,7 @@ index 8841474b888a99869fa609550e1dda32cb493df0..16795b21bc3948ef86ca302b731b354a
          {
              Some(crate::input::NoActivateGuard::arm(
                  windows::Win32::Foundation::HWND(hwnd as *mut _),
-@@ -103,7 +353,7 @@ impl Tool for SetValueTool {
+@@ -106,7 +356,7 @@ impl Tool for SetValueTool {
          // value, so a value write gets the same visual feedback as a click —
          // the viewer can see *where* the agent is acting. No-op when the
          // overlay is disabled or the element has no cached center.
@@ -6553,7 +6599,7 @@ index 8841474b888a99869fa609550e1dda32cb493df0..16795b21bc3948ef86ca302b731b354a
              pin_overlay_above(&cursor_key, hwnd);
              overlay_glide_to_target(
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/set_window_frame.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/set_window_frame.rs
-index 5e4c6c91ca5bf96e691c6229cfcf8628467cc571..f28a8d7cb8c9dc30c599f34c78af5a089f6a4051 100644
+index 81f248ef697290da1fc54843e80700efc5e66bba..e837a5cc1cb27fc1c73669c5f7d9053ed0258607 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/set_window_frame.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/set_window_frame.rs
 @@ -1,12 +1,14 @@
@@ -6630,7 +6676,7 @@ index 5e4c6c91ca5bf96e691c6229cfcf8628467cc571..f28a8d7cb8c9dc30c599f34c78af5a08
 @@ -116,7 +147,10 @@ impl Tool for SetWindowFrameTool {
              }
              let hwnd = HWND(input.window_id as usize as *mut std::ffi::c_void);
-             if !unsafe { IsWindow(hwnd).as_bool() } {
+             if !unsafe { IsWindow(Some(hwnd)).as_bool() } {
 -                return Err(format!("window_id {} is closed, stale, or invalid", input.window_id));
 +                return Err(format!(
 +                    "window_id {} is closed, stale, or invalid",
@@ -6815,7 +6861,7 @@ index 5e4c6c91ca5bf96e691c6229cfcf8628467cc571..f28a8d7cb8c9dc30c599f34c78af5a08
  }
  
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text.rs
-index e1190b103e64e7a42d7abad33d90c11e319c2755..c302374b720ca91a53aee8aa0b99f3b772b9813e 100644
+index 38a95f84836931591d804046f4742d3ec4a0a242..62d71bc59bca1e05d1d9d00de3a893df5d03c4c4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text.rs
 @@ -1,6 +1,7 @@
@@ -6826,7 +6872,7 @@ index e1190b103e64e7a42d7abad33d90c11e319c2755..c302374b720ca91a53aee8aa0b99f3b7
  use async_trait::async_trait;
  use cua_driver_contract::TypeTextInput;
  use cua_driver_core::{
-@@ -84,6 +85,29 @@ impl Tool for TypeTextTool {
+@@ -89,6 +90,29 @@ impl Tool for TypeTextTool {
          use crate::input::delivery::{DeliveryMode, EventKind};
          use cua_driver_core::tool_args::ArgsExt;
          let cursor_key = resolve_cursor_key(&args);
@@ -6856,9 +6902,9 @@ index e1190b103e64e7a42d7abad33d90c11e319c2755..c302374b720ca91a53aee8aa0b99f3b7
          if args.get("scope").and_then(Value::as_str) == Some("desktop")
              && args.get("pid").is_none()
              && args.get("window_id").is_none()
-@@ -147,6 +171,54 @@ impl Tool for TypeTextTool {
-         };
-         let (elem_idx, hwnd_opt, admitted) = resolved.into_parts(args.opt_u64("window_id"));
+@@ -155,6 +179,54 @@ impl Tool for TypeTextTool {
+             return refusal;
+         }
          let delivery = DeliveryMode::from_args(&args);
 +        let private_environment = args
 +            .get("session")
@@ -6911,18 +6957,6 @@ index e1190b103e64e7a42d7abad33d90c11e319c2755..c302374b720ca91a53aee8aa0b99f3b7
  
          // ── px form: focus by pixel-click, then type into the focused element ──
          // Pass x,y (no element_token) for an *element px action*: pixel-click the
-diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text_chars.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text_chars.rs
-index 9b32ec17a5940d7cdf3f92a38deb0b8b9e69f9a1..d577dcd5dc49784c9b2c21b6f196dfcdac1d0689 100644
---- a/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text_chars.rs
-+++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/type_text_chars.rs
-@@ -1,6 +1,7 @@
- // SPDX-License-Identifier: MIT
- // Copyright (c) 2026 Cua AI, Inc.
- 
-+use super::impl_::*;
- use async_trait::async_trait;
- use cua_driver_core::{
-     protocol::ToolResult,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs
 index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d43331c31eee1 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/zoom.rs
@@ -7038,10 +7072,10 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
                  }
              }
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e0002688cd372c 100644
+index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad2713c63bf0 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-@@ -275,7 +275,7 @@ pub fn walk_tree_bounded(
+@@ -330,7 +330,7 @@ pub fn walk_tree_bounded(
      max_depth: usize,
  ) -> UiaTreeResult {
      let mut budget = WalkBudget::nodes_only(max_elements);
@@ -7050,7 +7084,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
  }
  
  /// [`walk_tree_bounded`] under a caller's [`WalkBudget`], checked per node of
-@@ -288,7 +288,31 @@ pub fn walk_tree_budgeted(
+@@ -343,7 +343,31 @@ pub fn walk_tree_budgeted(
      max_depth: usize,
      budget: &mut WalkBudget,
  ) -> UiaTreeResult {
@@ -7082,17 +7116,17 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +    unsafe { walk_tree_unsafe(hwnd, query, max_depth, budget, true, max_elements) }
  }
  
- unsafe fn walk_tree_unsafe(
-@@ -296,6 +320,8 @@ unsafe fn walk_tree_unsafe(
+ /// Join this thread to the MTA unless COM is already up on it. The init is
+@@ -370,6 +394,8 @@ unsafe fn walk_tree_unsafe(
      query: Option<&str>,
      max_depth: usize,
      budget: &mut WalkBudget,
 +    allow_private_live_fallback: bool,
 +    private_live_max_elements: usize,
  ) -> UiaTreeResult {
-     let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
- 
-@@ -378,6 +404,7 @@ unsafe fn walk_tree_unsafe(
+     // Layered + noactivate + toolwindow overlays (the Wails floating ball in
+     // #5783) have been seen to crash uiautomationcore.dll during the subtree
+@@ -473,6 +499,7 @@ unsafe fn walk_tree_unsafe(
              }
          }
      };
@@ -7100,7 +7134,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
      // A single transient provider error (commonly E_FAIL / 0x80004005 from a
      // control rebuilding its automation subtree mid-walk) must not take down
      // the whole snapshot — the same call usually succeeds a beat later. Retry
-@@ -477,6 +504,21 @@ unsafe fn walk_tree_unsafe(
+@@ -583,6 +610,27 @@ unsafe fn walk_tree_unsafe(
          }
      }
  
@@ -7108,8 +7142,14 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +        && nodes.iter().all(|node| node.element_index.is_none())
 +        && is_winui_desktop_window(hwnd_win)
 +    {
-+        let (live_nodes, live_lines) =
-+            walk_live_flat_bounded(&automation, &uncached, private_live_max_elements);
++        walk_state.mark_incomplete();
++        walk_state.budget.restart_matches();
++        let (live_nodes, live_lines) = walk_live_flat_bounded(
++            &automation,
++            &uncached,
++            private_live_max_elements,
++            walk_state.budget,
++        );
 +        if live_nodes.iter().any(|node| node.element_index.is_some()) {
 +            release_walk_nodes(nodes);
 +            nodes = live_nodes;
@@ -7119,10 +7159,10 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +        }
 +    }
 +
-     let raw_md = render_lines(&lines);
      let tree_markdown = if let Some(q) = query {
-         filter_tree(&raw_md, q)
-@@ -603,6 +645,237 @@ unsafe fn walk_root_by_pid(
+         walk_state.budget.filter_query_rows(&lines, q)
+     } else {
+@@ -707,6 +755,231 @@ unsafe fn walk_root_by_pid(
      }
  }
  
@@ -7135,7 +7175,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +            .eq_ignore_ascii_case("WinUIDesktopWin32WindowClass")
 +}
 +
-+fn current_nonempty_bstr(value: windows::core::Result<BSTR>) -> Option<String> {
++fn current_nonempty_bstr(value: windows::core::Result<windows::core::BSTR>) -> Option<String> {
 +    let value = value.ok()?.to_string();
 +    (!value.trim().is_empty()).then_some(value)
 +}
@@ -7146,12 +7186,10 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +) -> Option<String> {
 +    unsafe {
 +        let variant = element.GetCurrentPropertyValue(property_id).ok()?;
-+        if variant.as_raw().Anonymous.Anonymous.vt != 8 {
++        if variant.vt() != VT_BSTR {
 +            return None;
 +        }
-+        let bstr = BSTR::from_raw(variant.as_raw().Anonymous.Anonymous.Anonymous.bstrVal);
-+        let value = bstr.to_string();
-+        std::mem::forget(bstr);
++        let value = variant.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
 +        (!value.trim().is_empty()).then_some(value)
 +    }
 +}
@@ -7162,8 +7200,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +) -> Option<bool> {
 +    unsafe {
 +        let variant = element.GetCurrentPropertyValue(property_id).ok()?;
-+        (variant.as_raw().Anonymous.Anonymous.vt == 11)
-+            .then(|| variant.as_raw().Anonymous.Anonymous.Anonymous.boolVal != 0)
++        variant_bool(&variant)
 +    }
 +}
 +
@@ -7240,6 +7277,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +    automation: &IUIAutomation,
 +    root: &IUIAutomationElement,
 +    max_elements: usize,
++    budget: &mut WalkBudget,
 +) -> (Vec<UiaNode>, Vec<(usize, String)>) {
 +    // WinUI 3 on a private desktop can expose descendants to targeted
 +    // PropertyCondition queries while returning an empty result for a single
@@ -7250,7 +7288,11 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +    let mut counter = 0usize;
 +
 +    'types: for control_type_id in 50000i32..=50040i32 {
-+        if nodes.len() >= max_elements {
++        if budget.expired() {
++            budget.stop_for_timeout();
++            break;
++        }
++        if !budget.counts_matches() && nodes.len() >= max_elements {
 +            break;
 +        }
 +        let condition = match automation
@@ -7265,7 +7307,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +        };
 +        let count = elements.Length().unwrap_or(0).max(0) as usize;
 +        for index in 0..count {
-+            if nodes.len() >= max_elements {
++            if (!budget.counts_matches() && nodes.len() >= max_elements) || !budget.admit() {
 +                break 'types;
 +            }
 +            let Ok(element) = elements.GetElement(index as i32) else {
@@ -7277,7 +7319,18 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +                .map(|value| control_type_name(value.0))
 +                .unwrap_or_else(|| control_type_name(control_type_id));
 +            let name = current_nonempty_bstr(element.CurrentName());
-+            let value = read_current_bstr_property(&element, UIA_ValueValuePropertyId);
++            let is_password = text_entry_is_password(
++                element
++                    .GetCurrentPropertyValueEx(UIA_IsPasswordPropertyId, true)
++                    .ok()
++                    .and_then(|variant| variant_bool(&variant)),
++                &control_type,
++            );
++            let value = if is_password == Some(true) {
++                None
++            } else {
++                read_current_bstr_property(&element, UIA_ValueValuePropertyId)
++            };
 +            let automation_id = current_nonempty_bstr(element.CurrentAutomationId());
 +            let enabled = read_current_bool_property(&element, UIA_IsEnabledPropertyId);
 +            let is_enabled = enabled.unwrap_or(true);
@@ -7318,6 +7371,7 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +                actions,
 +                enabled,
 +                selected,
++                is_password,
 +                element_ptr,
 +                center_x,
 +                center_y,
@@ -7327,7 +7381,9 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +                parent_element_index: None,
 +                in_web_content: false,
 +            };
-+            lines.push((node.depth, format_node_line(&node)));
++            let row = format_node_line(&node);
++            budget.observe_row(&row);
++            lines.push((node.depth, row));
 +            nodes.push(node);
 +        }
 +    }
@@ -7335,33 +7391,11 @@ index b3daee3e0d69643fecb9607d3f91dc20f9690c3a..43775aefd61bc7898cf978f135e00026
 +    (nodes, lines)
 +}
 +
-+#[allow(dead_code)]
-+unsafe fn walk_cached(
-+    element: &IUIAutomationElement,
-+    depth: usize,
-+    nodes: &mut Vec<UiaNode>,
-+    lines: &mut Vec<(usize, String)>,
-+    counter: &mut usize,
-+) {
-+    let mut budget = WalkBudget::nodes_only(DEFAULT_MAX_TOTAL_ELEMENTS);
-+    let mut walk_state = WalkState::new(&mut budget, DEFAULT_MAX_DEPTH);
-+    walk_cached_bounded(
-+        element,
-+        depth,
-+        None,
-+        false,
-+        nodes,
-+        lines,
-+        counter,
-+        &mut walk_state,
-+    );
-+}
-+
  #[allow(clippy::too_many_arguments)]
  unsafe fn walk_cached_bounded(
      element: &IUIAutomationElement,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs
-index 95787ca033f81d69a6c9efcab3ded74e40a4edcb..77e26b5d4724bab6efcbee1e93c6b851cf4ab0d5 100644
+index f0a7976e3413ea0e687337969a77fd2d98331bfb..54216cc46b527a091acd362db425438bd29305b1 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs
 @@ -4,10 +4,54 @@
@@ -7419,7 +7453,7 @@ index 95787ca033f81d69a6c9efcab3ded74e40a4edcb..77e26b5d4724bab6efcbee1e93c6b851
  #[derive(Debug)]
  pub struct RetainedElement {
      ptr: usize,
-@@ -66,6 +110,30 @@ impl RetainedElement {
+@@ -142,6 +186,30 @@ impl RetainedElement {
          std::mem::forget(element);
          focused
      }
@@ -7450,7 +7484,7 @@ index 95787ca033f81d69a6c9efcab3ded74e40a4edcb..77e26b5d4724bab6efcbee1e93c6b851
  }
  
  impl Clone for RetainedElement {
-@@ -146,6 +214,14 @@ impl UiaSnapshot {
+@@ -231,6 +299,14 @@ impl UiaSnapshot {
          }
          self
      }
@@ -7466,10 +7500,10 @@ index 95787ca033f81d69a6c9efcab3ded74e40a4edcb..77e26b5d4724bab6efcbee1e93c6b851
  
  impl SnapshotPayload for UiaSnapshot {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/windows_enum.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/windows_enum.rs
-index e8de0ee867a10db8b7b7a1a56942e06aeee3dd5a..0991e3890c5f6e9bd3ee05955d3739a7ac4685f5 100644
+index 95035526db4b89629e03771cc4129ca8a20e83ba..ac244088deddf343e4e9b734748fd36c298be33d 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/windows_enum.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/windows_enum.rs
-@@ -644,6 +644,23 @@ pub fn try_invoke_accelerator_in_window(hwnd: isize, combo: &str) -> anyhow::Res
+@@ -596,6 +596,23 @@ pub fn try_invoke_accelerator_in_window(hwnd: isize, combo: &str) -> anyhow::Res
      })
  }
  
