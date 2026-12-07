@@ -2433,18 +2433,10 @@ index 4b8818b48439e1c6c025427f17fe05ef0036778b..180c812062a4ca1a2b6cea99c6b236cb
              Some(h) => h,
              None => {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..8220e8704348e681c69508950153b195ece35e73 100644
+index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..237f9f0f8147bcff8b45d1a60ceedda85beca32f 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-@@ -1,6 +1,7 @@
- // SPDX-License-Identifier: MIT
- // Copyright (c) 2026 Cua AI, Inc.
- 
-+use super::impl_::*;
- use async_trait::async_trait;
- use cua_driver_core::{
-     protocol::ToolResult,
-@@ -385,40 +386,80 @@ impl Tool for GetWindowStateTool {
+@@ -385,40 +385,80 @@ impl Tool for GetWindowStateTool {
                   the target app's windows, or read `launch_app`'s `windows` array.",
                  ),
              };
@@ -2556,7 +2548,7 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..8220e8704348e681c69508950153b195
          let app_name = tokio::task::spawn_blocking(move || {
              crate::win32::list_processes()
                  .into_iter()
-@@ -514,33 +555,53 @@ impl Tool for GetWindowStateTool {
+@@ -514,33 +554,53 @@ impl Tool for GetWindowStateTool {
          let state = self.state.clone();
          let q = query.clone();
          let out_file = screenshot_out_file.clone();
@@ -2626,7 +2618,7 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..8220e8704348e681c69508950153b195
                  Ok(Err(e)) => return ToolResult::error(format!("UIA walk task panicked: {e}")),
                  Err(_elapsed) => {
                      let class = crate::input::delivery::read_class_name(hwnd);
-@@ -567,43 +628,82 @@ impl Tool for GetWindowStateTool {
+@@ -567,43 +627,82 @@ impl Tool for GetWindowStateTool {
          } else {
              None
          };
@@ -2742,7 +2734,7 @@ index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..8220e8704348e681c69508950153b195
          });
          let result: anyhow::Result<_> =
              match tokio::time::timeout(UIA_SCREENSHOT_TIMEOUT, blocking).await {
-@@ -616,21 +716,30 @@ impl Tool for GetWindowStateTool {
+@@ -616,21 +715,30 @@ impl Tool for GetWindowStateTool {
                          "window capture did not finish within {}s",
                          UIA_SCREENSHOT_TIMEOUT.as_secs()
                      )),
@@ -3087,7 +3079,7 @@ index f1579b488a0e654a29f6a185ac587a5a4e79c435..bd75fed6035751d687ad581bc480924b
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29ec5a6a32 100644
+index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde1284248ff51 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 @@ -369,6 +369,7 @@ pub(crate) fn element_target_rect(
@@ -3098,15 +3090,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29
      protocol::ToolResult,
      tool::{Tool, ToolDef, ToolRegistry},
      window_target::{PidOnlyWindowTargetGuard, WindowTargetCandidate, WindowTargetCandidates},
-@@ -634,6 +635,7 @@ pub fn load_driver_config() -> DriverConfig {
-     cfg
- }
- 
-+use cua_driver_core::expectation::ObservationProvider as _;
- use cua_driver_core::snapshot_store::ZoomContext;
- 
- pub struct ToolState {
-@@ -641,6 +643,8 @@ pub struct ToolState {
+@@ -641,6 +642,8 @@ pub struct ToolState {
      pub cursor_registry: Arc<CursorRegistry>,
      pub config: Arc<RwLock<DriverConfig>>,
      pub(crate) capture_bridge: Option<Arc<crate::capture_admission::WindowsCaptureBridge>>,
@@ -3115,7 +3099,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29
  }
  
  impl ToolState {
-@@ -651,6 +655,9 @@ impl ToolState {
+@@ -651,6 +654,9 @@ impl ToolState {
              snapshots: Arc::new(Snapshots::new()),
              cursor_registry: Arc::new(CursorRegistry::new()),
              config: Arc::new(RwLock::new(load_driver_config())),
@@ -3125,7 +3109,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29
              capture_bridge: capture_service
                  .map(crate::capture_admission::WindowsCaptureBridge::new),
          })
-@@ -670,6 +677,1711 @@ impl ToolState {
+@@ -670,6 +676,1711 @@ impl ToolState {
      }
  }
  
@@ -4837,7 +4821,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29
  pub(crate) fn screenshot_scale(
      state: &ToolState,
      args: &Value,
-@@ -1318,9 +3030,11 @@ pub fn build_registry_with_provider(
+@@ -1318,9 +3029,11 @@ pub fn build_registry_with_provider(
      // `register_all` session_end hook (platform-macos/src/tools/mod.rs).
      let cursor_registry = state.cursor_registry.clone();
      let snapshots = state.snapshots.clone();
@@ -4849,7 +4833,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..6e487b22cdee1da6413430b6c42c0a29
              cursor_registry.remove(session_id);
              crate::overlay::remove_cursor(session_id.to_owned());
          });
-@@ -1353,23 +3067,24 @@ pub fn build_registry_with_provider(
+@@ -1353,23 +3066,24 @@ pub fn build_registry_with_provider(
      }));
      r.register(Box::new(
          cua_driver_core::expectation::VerifyStateTool::new(std::sync::Arc::new(
@@ -7064,7 +7048,7 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
                  }
              }
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..c53cef929fdeb515e23ef2f039849a096d0173db 100644
+index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad2713c63bf0 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 @@ -330,7 +330,7 @@ pub fn walk_tree_bounded(
@@ -7154,7 +7138,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..c53cef929fdeb515e23ef2f039849a09
      let tree_markdown = if let Some(q) = query {
          walk_state.budget.filter_query_rows(&lines, q)
      } else {
-@@ -707,6 +755,253 @@ unsafe fn walk_root_by_pid(
+@@ -707,6 +755,231 @@ unsafe fn walk_root_by_pid(
      }
  }
  
@@ -7381,28 +7365,6 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..c53cef929fdeb515e23ef2f039849a09
 +    }
 +
 +    (nodes, lines)
-+}
-+
-+#[allow(dead_code)]
-+unsafe fn walk_cached(
-+    element: &IUIAutomationElement,
-+    depth: usize,
-+    nodes: &mut Vec<UiaNode>,
-+    lines: &mut Vec<(usize, String)>,
-+    counter: &mut usize,
-+) {
-+    let mut budget = WalkBudget::nodes_only(DEFAULT_MAX_TOTAL_ELEMENTS);
-+    let mut walk_state = WalkState::new(&mut budget, DEFAULT_MAX_DEPTH);
-+    walk_cached_bounded(
-+        element,
-+        depth,
-+        None,
-+        false,
-+        nodes,
-+        lines,
-+        counter,
-+        &mut walk_state,
-+    );
 +}
 +
  #[allow(clippy::too_many_arguments)]
