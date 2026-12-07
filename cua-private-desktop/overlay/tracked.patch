@@ -539,10 +539,10 @@ index 535e4ceabdafcb64cece78f6a31fec76e084d013..63f992b19e317ca9df69bb6afe871ed0
  }
  
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..ffabd8a80238b2cfe6968faefc3b664ec2212d8a 100644
+index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc1120eb30d99 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-@@ -523,6 +523,27 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
+@@ -523,6 +523,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
              .0
      }
  
@@ -561,15 +561,51 @@ index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..ffabd8a80238b2cfe6968faefc3b664e
 +            return None;
 +        }
 +        let inner = self.inner.lock().ok()?;
-+        let snapshot = inner.lanes.get(&pid)?.iter().find(|entry| {
-+            entry.window_id == window_id && entry.screenshot_owner.as_deref() == session
-+        })?;
++        let snapshot = inner
++            .lanes
++            .get(&pid)?
++            .iter()
++            .find(|entry| entry.is_for(session, window_id) && entry.semantic)?;
 +        Some(read(&snapshot.payload))
 +    }
 +
      /// Publish the latest runtime-owned snapshot and its screenshot coordinate frame,
      /// returning its id and the ids of the snapshots it replaced or evicted.
      ///
+@@ -1135,6 +1158,33 @@ mod tests {
+     use super::*;
+     use crate::element_token::token_for;
+     use crate::snapshot_test_support::Payload;
++
++    #[test]
++    fn private_payload_lookup_respects_exact_session_and_window() {
++        let cache = SnapshotStore::new();
++        cache
++            .publish_for_session(10, 20, Payload(vec![1]), Some("private-lookup-a"), None)
++            .unwrap();
++        cache
++            .publish_for_session(10, 20, Payload(vec![7, 8]), Some("private-lookup-b"), None)
++            .unwrap();
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, Some("private-lookup-a"), |p| p.len()),
++            Some(1)
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, Some("private-lookup-b"), |p| p.len()),
++            Some(2)
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 20, None, |p| p.len()),
++            None
++        );
++        assert_eq!(
++            cache.with_latest_payload_for_session(10, 21, Some("private-lookup-a"), |p| p.len()),
++            None
++        );
++    }
+     use std::sync::atomic::{AtomicUsize, Ordering};
+ 
+     #[test]
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs
 index 7c87c7f3475de02fbb3f76c639ea13503d61f60d..79a17688800f7a8f31b8c6f8338dd7c376d4af54 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/tool.rs
@@ -1365,7 +1401,7 @@ index c62976b454f2ed14c62d1323f1ad1b7116763af3..48d41d1677080e914f1053a5ed442cbb
      # VARIANT and the UIA/MSAA methods that take or return it.
      "Win32_System_Ole",
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs b/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
-index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205af764984 100644
+index d345c47b070b8451bf8c5f114d59b150745efddf..e0dc8db35093c253d98b835ce529e53c645ab395 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/browser_platform.rs
 @@ -44,7 +44,8 @@ use crate::browser_standard_user::{
@@ -1421,7 +1457,7 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
      let wide = path
          .as_os_str()
          .encode_wide()
-@@ -469,37 +478,128 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
+@@ -469,37 +478,141 @@ fn current_token_write_probe(path: &std::path::Path, directory: bool, link: bool
              ("write_owner", WRITE_OWNER.0),
          ]
      };
@@ -1456,10 +1492,6 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
 -            Ok(handle) => {
 -                let _ = unsafe { CloseHandle(handle) };
 -                return WriteProbe::Granted(name);
--            }
--            Err(error) if error.code() == E_ACCESSDENIED => {}
--            Err(error) => {
--                return WriteProbe::Failed(format!("{name} probe failed closed: {error}"))
 +        for &(name, right) in rights {
 +            match unsafe {
 +                CreateFileW(
@@ -1481,10 +1513,12 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
 +                    return WriteProbe::Failed(format!("{name} link probe failed closed: {error}"))
 +                }
              }
-         }
+-            Err(error) if error.code() == E_ACCESSDENIED => {}
+-            Err(error) => {
+-                return WriteProbe::Failed(format!("{name} probe failed closed: {error}"))
++        }
 +        return WriteProbe::Denied;
-     }
--    WriteProbe::Denied
++    }
 +
 +    // For the resolved file or directory, retain the private-desktop overlay's
 +    // ACL authorization check. A running browser can deny sharing even when
@@ -1510,16 +1544,30 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
 +    }
 +
 +    let mut process_token = HANDLE::default();
-+    if let Err(error) = unsafe {
-+        OpenProcessToken(
-+            GetCurrentProcess(),
++    let token_result = unsafe {
++        use windows::Win32::Foundation::ERROR_NO_TOKEN;
++        use windows::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
++        match OpenThreadToken(
++            GetCurrentThread(),
 +            TOKEN_QUERY | TOKEN_DUPLICATE,
++            true,
 +            &mut process_token,
-+        )
-+    } {
-+        let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++        ) {
++            Err(error) if error.code() == windows::core::HRESULT::from_win32(ERROR_NO_TOKEN.0) => {
++                OpenProcessToken(
++                    GetCurrentProcess(),
++                    TOKEN_QUERY | TOKEN_DUPLICATE,
++                    &mut process_token,
++                )
+             }
++            result => result,
+         }
++    };
++    if let Err(error) = token_result {
++        let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +        return WriteProbe::Failed(format!("process token probe failed closed: {error}"));
-+    }
+     }
+-    WriteProbe::Denied
 +
 +    let mut impersonation_token = HANDLE::default();
 +    if let Err(error) = unsafe {
@@ -1530,7 +1578,7 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
 +        )
 +    } {
 +        let _ = unsafe { CloseHandle(process_token) };
-+        let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++        let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +        return WriteProbe::Failed(format!("token duplication probe failed closed: {error}"));
 +    }
 +    let _ = unsafe { CloseHandle(process_token) };
@@ -1561,7 +1609,7 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
 +    };
 +
 +    let _ = unsafe { CloseHandle(impersonation_token) };
-+    let _ = unsafe { LocalFree(HLOCAL(security_descriptor.0)) };
++    let _ = unsafe { LocalFree(Some(HLOCAL(security_descriptor.0))) };
 +
 +    if let Err(error) = access_result {
 +        return WriteProbe::Failed(format!("access-check probe failed closed: {error}"));
@@ -1576,7 +1624,7 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
  }
  
  /// Outcome of resolving and probing one isolated-launch candidate.
-@@ -3181,29 +3281,59 @@ mod tests {
+@@ -3181,29 +3294,59 @@ mod tests {
              );
          };
  
@@ -1658,10 +1706,10 @@ index d345c47b070b8451bf8c5f114d59b150745efddf..81ac6b81f79f347ebc9968c454ddb205
          }
  
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
-index d52b1b1fcaea6c0dc2774c3f51aa77c42ff1d879..c0dc76deb40040905a2e302fca3b76a38ab65d99 100644
+index d52b1b1fcaea6c0dc2774c3f51aa77c42ff1d879..2f17e4fef276f70c5bbb9536ca6dd202ae9100f4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
-@@ -294,6 +294,48 @@ pub fn read_class_name(hwnd: u64) -> String {
+@@ -294,6 +294,49 @@ pub fn read_class_name(hwnd: u64) -> String {
      String::from_utf16_lossy(&buf[..n as usize])
  }
  
@@ -1670,7 +1718,8 @@ index d52b1b1fcaea6c0dc2774c3f51aa77c42ff1d879..c0dc76deb40040905a2e302fca3b76a3
 +/// ordinary WinForms, so a false-negative here must not silently select the
 +/// classic HWND message adapter.
 +pub fn has_xaml_island_descendant(hwnd: u64) -> bool {
-+    use windows::Win32::Foundation::{BOOL, FALSE, HWND, LPARAM, TRUE};
++    use windows::core::BOOL;
++    use windows::Win32::Foundation::{FALSE, HWND, LPARAM, TRUE};
 +    use windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW};
 +
 +    if hwnd == 0 {
@@ -1699,7 +1748,7 @@ index d52b1b1fcaea6c0dc2774c3f51aa77c42ff1d879..c0dc76deb40040905a2e302fca3b76a3
 +    let mut scan = Scan { found: false };
 +    unsafe {
 +        let _ = EnumChildWindows(
-+            HWND(hwnd as *mut _),
++            Some(HWND(hwnd as *mut _)),
 +            Some(child_cb),
 +            LPARAM(&mut scan as *mut Scan as isize),
 +        );
@@ -1749,7 +1798,7 @@ index 0a05a16d163ff0aa4337a58e6a61e72f4ddeec02..d72f9afe7be9e4376679fd67a58d2009
  /// blocked by UIPI (User Interface Privilege Isolation), return a diagnostic
  /// string the caller should surface as an actionable error. Otherwise `None`.
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
-index f140d4d2b15ce4aa5dd217f4c410327f056960b0..b47a99914294bb0c8dd2be33a101f867643d69e5 100644
+index f140d4d2b15ce4aa5dd217f4c410327f056960b0..57725be5647c57835f1da29af6b4fc3cca07158f 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
 @@ -162,6 +162,56 @@ pub fn post_click_screen(root: u64, sx: i32, sy: i32, count: usize, button: &str
@@ -1785,7 +1834,7 @@ index f140d4d2b15ce4aa5dd217f4c410327f056960b0..b47a99914294bb0c8dd2be33a101f867
 +    let _noact = crate::input::NoActivateGuard::arm(target);
 +    unsafe {
 +        PostMessageW(
-+            target,
++            Some(target),
 +            WM_MOUSEMOVE,
 +            WPARAM(0),
 +            make_lparam(client.x, client.y),
@@ -5935,7 +5984,7 @@ index a63ba8c438c9219c7c9ebd8d1ae2b597d73f4892..8ddf647f7ab6e03e7f66ce46fdaf5d07
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
-index 938eaa737da347d7467211f9747f5622e7be3aa9..55a57397c3e578306263419e9a6b659c304a2121 100644
+index 938eaa737da347d7467211f9747f5622e7be3aa9..e4085bdbc20937902bc1f8e0a9958a91b9583bcc 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/scroll.rs
 @@ -1,6 +1,7 @@
@@ -6166,7 +6215,7 @@ index 938eaa737da347d7467211f9747f5622e7be3aa9..55a57397c3e578306263419e9a6b659c
 +                    };
 +                    for _ in 0..amount {
 +                        unsafe {
-+                            PostMessageW(hwnd_win, msg, WPARAM(code.0 as usize), LPARAM(0))?;
++                            PostMessageW(Some(hwnd_win), msg, WPARAM(code.0 as usize), LPARAM(0))?;
 +                        }
 +                    }
 +                    Ok(())
@@ -7015,7 +7064,7 @@ index 324b7589055021fb078560f17769080f9670b2e1..b87ab48d8fa64d47d68314c8b09d4333
                  }
              }
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e847e2544 100644
+index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..c53cef929fdeb515e23ef2f039849a096d0173db 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 @@ -330,7 +330,7 @@ pub fn walk_tree_bounded(
@@ -7077,7 +7126,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
      // A single transient provider error (commonly E_FAIL / 0x80004005 from a
      // control rebuilding its automation subtree mid-walk) must not take down
      // the whole snapshot — the same call usually succeeds a beat later. Retry
-@@ -583,6 +610,22 @@ unsafe fn walk_tree_unsafe(
+@@ -583,6 +610,27 @@ unsafe fn walk_tree_unsafe(
          }
      }
  
@@ -7086,8 +7135,13 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +        && is_winui_desktop_window(hwnd_win)
 +    {
 +        walk_state.mark_incomplete();
-+        let (live_nodes, live_lines) =
-+            walk_live_flat_bounded(&automation, &uncached, private_live_max_elements);
++        walk_state.budget.restart_matches();
++        let (live_nodes, live_lines) = walk_live_flat_bounded(
++            &automation,
++            &uncached,
++            private_live_max_elements,
++            walk_state.budget,
++        );
 +        if live_nodes.iter().any(|node| node.element_index.is_some()) {
 +            release_walk_nodes(nodes);
 +            nodes = live_nodes;
@@ -7100,7 +7154,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
      let tree_markdown = if let Some(q) = query {
          walk_state.budget.filter_query_rows(&lines, q)
      } else {
-@@ -707,6 +750,237 @@ unsafe fn walk_root_by_pid(
+@@ -707,6 +755,253 @@ unsafe fn walk_root_by_pid(
      }
  }
  
@@ -7113,7 +7167,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +            .eq_ignore_ascii_case("WinUIDesktopWin32WindowClass")
 +}
 +
-+fn current_nonempty_bstr(value: windows::core::Result<BSTR>) -> Option<String> {
++fn current_nonempty_bstr(value: windows::core::Result<windows::core::BSTR>) -> Option<String> {
 +    let value = value.ok()?.to_string();
 +    (!value.trim().is_empty()).then_some(value)
 +}
@@ -7124,12 +7178,10 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +) -> Option<String> {
 +    unsafe {
 +        let variant = element.GetCurrentPropertyValue(property_id).ok()?;
-+        if variant.as_raw().Anonymous.Anonymous.vt != 8 {
++        if variant.vt() != VT_BSTR {
 +            return None;
 +        }
-+        let bstr = BSTR::from_raw(variant.as_raw().Anonymous.Anonymous.Anonymous.bstrVal);
-+        let value = bstr.to_string();
-+        std::mem::forget(bstr);
++        let value = variant.Anonymous.Anonymous.Anonymous.bstrVal.to_string();
 +        (!value.trim().is_empty()).then_some(value)
 +    }
 +}
@@ -7140,8 +7192,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +) -> Option<bool> {
 +    unsafe {
 +        let variant = element.GetCurrentPropertyValue(property_id).ok()?;
-+        (variant.as_raw().Anonymous.Anonymous.vt == 11)
-+            .then(|| variant.as_raw().Anonymous.Anonymous.Anonymous.boolVal != 0)
++        variant_bool(&variant)
 +    }
 +}
 +
@@ -7218,6 +7269,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +    automation: &IUIAutomation,
 +    root: &IUIAutomationElement,
 +    max_elements: usize,
++    budget: &mut WalkBudget,
 +) -> (Vec<UiaNode>, Vec<(usize, String)>) {
 +    // WinUI 3 on a private desktop can expose descendants to targeted
 +    // PropertyCondition queries while returning an empty result for a single
@@ -7228,7 +7280,11 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +    let mut counter = 0usize;
 +
 +    'types: for control_type_id in 50000i32..=50040i32 {
-+        if nodes.len() >= max_elements {
++        if budget.expired() {
++            budget.stop_for_timeout();
++            break;
++        }
++        if !budget.counts_matches() && nodes.len() >= max_elements {
 +            break;
 +        }
 +        let condition = match automation
@@ -7243,7 +7299,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +        };
 +        let count = elements.Length().unwrap_or(0).max(0) as usize;
 +        for index in 0..count {
-+            if nodes.len() >= max_elements {
++            if (!budget.counts_matches() && nodes.len() >= max_elements) || !budget.admit() {
 +                break 'types;
 +            }
 +            let Ok(element) = elements.GetElement(index as i32) else {
@@ -7255,7 +7311,18 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +                .map(|value| control_type_name(value.0))
 +                .unwrap_or_else(|| control_type_name(control_type_id));
 +            let name = current_nonempty_bstr(element.CurrentName());
-+            let value = read_current_bstr_property(&element, UIA_ValueValuePropertyId);
++            let is_password = text_entry_is_password(
++                element
++                    .GetCurrentPropertyValueEx(UIA_IsPasswordPropertyId, true)
++                    .ok()
++                    .and_then(|variant| variant_bool(&variant)),
++                &control_type,
++            );
++            let value = if is_password == Some(true) {
++                None
++            } else {
++                read_current_bstr_property(&element, UIA_ValueValuePropertyId)
++            };
 +            let automation_id = current_nonempty_bstr(element.CurrentAutomationId());
 +            let enabled = read_current_bool_property(&element, UIA_IsEnabledPropertyId);
 +            let is_enabled = enabled.unwrap_or(true);
@@ -7296,6 +7363,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +                actions,
 +                enabled,
 +                selected,
++                is_password,
 +                element_ptr,
 +                center_x,
 +                center_y,
@@ -7305,7 +7373,9 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..d7df8fabec86433aa1ae56c25ab77d3e
 +                parent_element_index: None,
 +                in_web_content: false,
 +            };
-+            lines.push((node.depth, format_node_line(&node)));
++            let row = format_node_line(&node);
++            budget.observe_row(&row);
++            lines.push((node.depth, row));
 +            nodes.push(node);
 +        }
 +    }

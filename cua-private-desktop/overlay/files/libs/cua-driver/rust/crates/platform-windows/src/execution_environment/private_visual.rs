@@ -8,7 +8,7 @@
 use anyhow::{bail, Context, Result};
 use std::thread;
 use std::time::Duration;
-use windows::Win32::Foundation::{HANDLE, HWND, RECT};
+use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetWindowDC, ReleaseDC,
     SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, RGBQUAD,
@@ -197,13 +197,13 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
     }
 
     unsafe {
-        let screen_dc = GetWindowDC(hwnd);
+        let screen_dc = GetWindowDC(Some(hwnd));
         if screen_dc.0.is_null() {
             bail!("GetWindowDC returned null for private visual observer");
         }
-        let mem_dc = CreateCompatibleDC(screen_dc);
+        let mem_dc = CreateCompatibleDC(Some(screen_dc));
         if mem_dc.0.is_null() {
-            let _ = ReleaseDC(hwnd, screen_dc);
+            let _ = ReleaseDC(Some(hwnd), screen_dc);
             bail!("CreateCompatibleDC returned null for private visual observer");
         }
 
@@ -225,28 +225,23 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
             bmiColors: [RGBQUAD::default(); 1],
         };
         let mut bits = std::ptr::null_mut();
-        let bitmap = match CreateDIBSection(
-            screen_dc,
-            &bmi,
-            DIB_RGB_COLORS,
-            &mut bits,
-            HANDLE::default(),
-            0,
-        ) {
-            Ok(bitmap) => bitmap,
-            Err(error) => {
-                let _ = DeleteDC(mem_dc);
-                let _ = ReleaseDC(hwnd, screen_dc);
-                return Err(error).context("CreateDIBSection failed for private visual observer");
-            }
-        };
+        let bitmap =
+            match CreateDIBSection(Some(screen_dc), &bmi, DIB_RGB_COLORS, &mut bits, None, 0) {
+                Ok(bitmap) => bitmap,
+                Err(error) => {
+                    let _ = DeleteDC(mem_dc);
+                    let _ = ReleaseDC(Some(hwnd), screen_dc);
+                    return Err(error)
+                        .context("CreateDIBSection failed for private visual observer");
+                }
+            };
         if bits.is_null() {
-            let _ = DeleteObject(bitmap);
+            let _ = DeleteObject(bitmap.into());
             let _ = DeleteDC(mem_dc);
-            let _ = ReleaseDC(hwnd, screen_dc);
+            let _ = ReleaseDC(Some(hwnd), screen_dc);
             bail!("CreateDIBSection returned a null pixel pointer");
         }
-        let old_bitmap = SelectObject(mem_dc, bitmap);
+        let old_bitmap = SelectObject(mem_dc, bitmap.into());
 
         let byte_len = (width_i * height_i * 4) as usize;
         let backing = std::slice::from_raw_parts_mut(bits as *mut u8, byte_len);
@@ -260,9 +255,9 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
         let pixels = backing.to_vec();
 
         let _ = SelectObject(mem_dc, old_bitmap);
-        let _ = DeleteObject(bitmap);
+        let _ = DeleteObject(bitmap.into());
         let _ = DeleteDC(mem_dc);
-        let _ = ReleaseDC(hwnd, screen_dc);
+        let _ = ReleaseDC(Some(hwnd), screen_dc);
 
         let width = width_i as u32;
         let height = height_i as u32;

@@ -7,8 +7,8 @@ use crate::execution_environment::PrivateSemanticAction;
 use anyhow::{anyhow, bail, Context};
 use std::thread;
 use std::time::Duration;
-use windows::core::Interface;
-use windows::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
+use windows::core::{Interface, BOOL};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Accessibility::{
     IUIAutomationElement, IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern,
     UIA_SelectionItemPatternId, UIA_TogglePatternId,
@@ -134,7 +134,7 @@ fn resolve_selection_target(
     let mut children = Vec::<HWND>::new();
     unsafe {
         let _ = EnumChildWindows(
-            top_hwnd,
+            Some(top_hwnd),
             Some(collect_child_window),
             LPARAM((&mut children as *mut Vec<HWND>) as isize),
         );
@@ -158,7 +158,7 @@ fn resolve_selection_target(
 }
 
 fn send(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) -> isize {
-    unsafe { SendMessageW(hwnd, msg, WPARAM(wparam), LPARAM(lparam)).0 }
+    unsafe { SendMessageW(hwnd, msg, Some(WPARAM(wparam)), Some(LPARAM(lparam))).0 }
 }
 
 fn read_window_text(hwnd: HWND) -> anyhow::Result<String> {
