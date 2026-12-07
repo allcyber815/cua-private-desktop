@@ -25,7 +25,8 @@ const POST_MUTATION_DELAY: Duration = Duration::from_millis(350);
 const POST_MUTATION_RETRY_DELAY: Duration = Duration::from_millis(250);
 const MAX_BASELINE_ATTEMPTS: usize = 6;
 const MAX_POST_MUTATION_ATTEMPTS: usize = 8;
-const BASELINE_NOISE_DIVISOR: u64 = 200; // 0.5% of sampled pixels.
+// Keep the relative noise envelope and the original absolute cap.
+const BASELINE_NOISE_DIVISOR: u64 = 200; // 0.5% of all pixels.
 const BASELINE_NOISE_MIN_SAMPLES: u64 = 16;
 const BASELINE_NOISE_MAX_SAMPLES: u64 = 1_024;
 
@@ -92,30 +93,34 @@ fn restored_visible(hwnd: HWND) -> bool {
     unsafe { IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() }
 }
 
-fn sampled_sentinel_count(pixels: &[u8], width: u32, height: u32) -> (u64, u64) {
-    let stride = width as usize * 4;
-    let mut sentinel = 0u64;
-    let mut sampled = 0u64;
-    for y in (0..height as usize).step_by(2) {
-        for x in (0..width as usize).step_by(2) {
-            let offset = y * stride + x * 4;
-            if offset + 2 >= pixels.len() {
-                continue;
-            }
-            sampled += 1;
-            let b = pixels[offset];
-            let g = pixels[offset + 1];
-            let r = pixels[offset + 2];
-            if r == 255 && g == 0 && b == 255 {
-                sentinel += 1;
-            }
-        }
-    }
-    (sentinel, sampled)
+/// The receipt's historical sampled_pixels field now counts every pixel.
+fn frame_pixel_capacity(width: u32, height: u32) -> Result<usize> {
+    let capacity = (width as usize)
+        .checked_mul(height as usize)
+        .filter(|&count| count != 0)
+        .context("invalid private visual frame dimensions")?;
+    capacity
+        .checked_mul(4)
+        .context("private visual frame byte length overflow")?;
+    Ok(capacity)
 }
 
-fn sampled_pixel_capacity(width: u32, height: u32) -> usize {
-    (width as usize).div_ceil(2) * (height as usize).div_ceil(2)
+fn validate_frame_pixels(pixels: &[u8], width: u32, height: u32) -> Result<usize> {
+    let capacity = frame_pixel_capacity(width, height)?;
+    if pixels.len() != capacity * 4 {
+        bail!("private visual pixel buffer does not match frame dimensions");
+    }
+    Ok(capacity)
+}
+
+fn sampled_sentinel_count(pixels: &[u8], width: u32, height: u32) -> Result<(u64, u64)> {
+    let capacity = validate_frame_pixels(pixels, width, height)?;
+    // Any pixel may now become evidence; no holes in the trust check.
+    let sentinel = pixels
+        .chunks_exact(4)
+        .filter(|pixel| pixel[0] == 255 && pixel[1] == 0 && pixel[2] == 255)
+        .count();
+    Ok((sentinel as u64, capacity as u64))
 }
 
 pub fn baseline_noise_limit(sampled_pixels: u64) -> u64 {
@@ -145,7 +150,8 @@ fn diff_frames_with_mask(
         );
     }
 
-    let capacity = sampled_pixel_capacity(a.width, a.height);
+    let capacity = validate_frame_pixels(&a.pixels_bgra, a.width, a.height)?;
+    validate_frame_pixels(&b.pixels_bgra, b.width, b.height)?;
     if ignored_samples.is_some_and(|mask| mask.len() != capacity)
         || observed_changes
             .as_ref()
@@ -154,32 +160,49 @@ fn diff_frames_with_mask(
         bail!("private visual sample mask does not match frame dimensions");
     }
 
-    let stride = a.width as usize * 4;
+    // Contiguous equality is the fast path for stable frames.
+    if a.pixels_bgra == b.pixels_bgra {
+        return Ok(PrivateVisualDiff {
+            changed_samples: 0,
+            diff_sum: 0,
+        });
+    }
+
     let mut changed = 0u64;
     let mut sum = 0u64;
-    let mut sample_index = 0usize;
-    for y in (0..a.height as usize).step_by(2) {
-        for x in (0..a.width as usize).step_by(2) {
-            let offset = y * stride + x * 4;
-            if offset + 3 >= a.pixels_bgra.len() || offset + 3 >= b.pixels_bgra.len() {
-                sample_index += 1;
+    // Compare contiguous blocks first, inspecting individual channels only
+    // in blocks containing a real change. No sparse sampling or approximation.
+    const BLOCK_BYTES: usize = 4096;
+    for (block_index, (before_block, after_block)) in a
+        .pixels_bgra
+        .chunks(BLOCK_BYTES)
+        .zip(b.pixels_bgra.chunks(BLOCK_BYTES))
+        .enumerate()
+    {
+        if before_block == after_block {
+            continue;
+        }
+        for (offset, (before, after)) in before_block
+            .chunks_exact(4)
+            .zip(after_block.chunks_exact(4))
+            .enumerate()
+        {
+            if before == after {
                 continue;
             }
-            let mut pixel_diff = 0u64;
-            for channel in 0..4 {
-                pixel_diff += a.pixels_bgra[offset + channel]
-                    .abs_diff(b.pixels_bgra[offset + channel]) as u64;
+            let index = block_index * (BLOCK_BYTES / 4) + offset;
+            if let Some(mask) = observed_changes.as_deref_mut() {
+                mask[index] = true;
             }
-            if pixel_diff != 0 {
-                if let Some(mask) = observed_changes.as_deref_mut() {
-                    mask[sample_index] = true;
-                }
-                if !ignored_samples.is_some_and(|mask| mask[sample_index]) {
-                    changed += 1;
-                    sum += pixel_diff;
-                }
+            if ignored_samples.is_some_and(|mask| mask[index]) {
+                continue;
             }
-            sample_index += 1;
+            changed += 1;
+            sum += before
+                .iter()
+                .zip(after)
+                .map(|(a, b)| a.abs_diff(*b) as u64)
+                .sum::<u64>();
         }
     }
     Ok(PrivateVisualDiff {
@@ -211,6 +234,11 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
         );
     }
 
+    let width = width_i as u32;
+    let height = height_i as u32;
+    let byte_len = frame_pixel_capacity(width, height)? * 4;
+    let image_size = u32::try_from(byte_len).context("private visual DIB exceeds u32 size")?;
+
     unsafe {
         let screen_dc = GetWindowDC(Some(hwnd));
         if screen_dc.0.is_null() {
@@ -234,7 +262,7 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: BI_RGB.0,
-                biSizeImage: (width_i * height_i * 4) as u32,
+                biSizeImage: image_size,
                 ..Default::default()
             },
             bmiColors: [RGBQUAD::default(); 1],
@@ -258,7 +286,6 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
         }
         let old_bitmap = SelectObject(mem_dc, bitmap.into());
 
-        let byte_len = (width_i * height_i * 4) as usize;
         let backing = std::slice::from_raw_parts_mut(bits as *mut u8, byte_len);
         for pixel in backing.chunks_exact_mut(4) {
             pixel.copy_from_slice(&SENTINEL_BGRA);
@@ -274,9 +301,7 @@ pub fn capture(hwnd_raw: u64) -> Result<PrivateVisualFrame> {
         let _ = DeleteDC(mem_dc);
         let _ = ReleaseDC(Some(hwnd), screen_dc);
 
-        let width = width_i as u32;
-        let height = height_i as u32;
-        let (sentinel_count, sampled_pixels) = sampled_sentinel_count(&pixels, width, height);
+        let (sentinel_count, sampled_pixels) = sampled_sentinel_count(&pixels, width, height)?;
 
         Ok(PrivateVisualFrame {
             pixels_bgra: pixels,
@@ -307,7 +332,7 @@ pub fn capture_trusted(hwnd: u64) -> Result<PrivateVisualFrame> {
 pub fn settle_baseline(hwnd: u64) -> Result<PrivateVisualBaseline> {
     thread::sleep(BASELINE_SETTLE_DELAY);
     let first = capture_trusted(hwnd)?;
-    let mut noise_mask = vec![false; sampled_pixel_capacity(first.width, first.height)];
+    let mut noise_mask = vec![false; frame_pixel_capacity(first.width, first.height)?];
     let mut reference = first;
     let mut max_diff_sum = 0u64;
 
@@ -380,9 +405,9 @@ mod tests {
 
     #[test]
     fn sampled_sentinel_detects_magenta() {
-        let pixels = vec![255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        let (sentinel, sampled) = sampled_sentinel_count(&pixels, 2, 2);
-        assert_eq!(sampled, 1);
+        let pixels = vec![0, 0, 0, 0, 255, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let (sentinel, sampled) = sampled_sentinel_count(&pixels, 2, 2).unwrap();
+        assert_eq!(sampled, 4);
         assert_eq!(sentinel, 1);
     }
 
@@ -394,13 +419,95 @@ mod tests {
             height: 4,
             print_succeeded: true,
             sentinel_count: 0,
-            sampled_pixels: 4,
+            sampled_pixels: 16,
         };
         let mut changed = base.clone();
         changed.pixels_bgra[0] = 10;
         let diff = diff_frames(&base, &changed).unwrap();
         assert_eq!(diff.changed_samples, 1);
         assert_eq!(diff.diff_sum, 10);
+    }
+
+    #[test]
+    fn every_pixel_including_previous_grid_holes_is_mutation_evidence() {
+        let base = PrivateVisualFrame {
+            pixels_bgra: vec![0; 5 * 3 * 4],
+            width: 5,
+            height: 3,
+            print_succeeded: true,
+            sentinel_count: 0,
+            sampled_pixels: 15,
+        };
+        for index in 0..15 {
+            let mut changed = base.clone();
+            changed.pixels_bgra[index * 4 + 1] = 23;
+            let diff = diff_frames(&base, &changed).unwrap();
+            assert_eq!(diff.changed_samples, 1, "pixel index={index}");
+            assert_eq!(diff.diff_sum, 23);
+        }
+    }
+
+    #[test]
+    fn changed_pixels_across_block_boundary_and_tail_are_counted() {
+        let base = PrivateVisualFrame {
+            pixels_bgra: vec![0; 1025 * 4],
+            width: 1025,
+            height: 1,
+            print_succeeded: true,
+            sentinel_count: 0,
+            sampled_pixels: 1025,
+        };
+        let mut changed = base.clone();
+        changed.pixels_bgra[1023 * 4] = 7;
+        changed.pixels_bgra[1024 * 4 + 3] = 19;
+        let mut observed = vec![false; 1025];
+        let diff = diff_frames_with_mask(&base, &changed, None, Some(&mut observed)).unwrap();
+        assert_eq!(diff.changed_samples, 2);
+        assert_eq!(diff.diff_sum, 26);
+        assert_eq!(observed.iter().filter(|&&v| v).count(), 2);
+        assert!(observed[1023] && observed[1024]);
+        observed[1024] = false;
+        let diff = diff_frames_with_mask(&base, &changed, Some(&observed), None).unwrap();
+        assert_eq!(diff.changed_samples, 1);
+        assert_eq!(diff.diff_sum, 19);
+    }
+
+    #[test]
+    fn malformed_frame_is_not_a_trusted_partial_comparison() {
+        let base = PrivateVisualFrame {
+            pixels_bgra: vec![0; 2 * 2 * 4],
+            width: 2,
+            height: 2,
+            print_succeeded: true,
+            sentinel_count: 0,
+            sampled_pixels: 4,
+        };
+        let mut truncated = base.clone();
+        truncated.pixels_bgra.pop();
+        assert!(diff_frames(&base, &truncated).is_err());
+        assert!(sampled_sentinel_count(&truncated.pixels_bgra, 2, 2).is_err());
+    }
+
+    #[test]
+    fn noise_mask_is_exact_per_pixel_not_a_coarse_grid_cell() {
+        let base = PrivateVisualFrame {
+            pixels_bgra: vec![0; 2 * 2 * 4],
+            width: 2,
+            height: 2,
+            print_succeeded: true,
+            sentinel_count: 0,
+            sampled_pixels: 4,
+        };
+        let mut changed = base.clone();
+        changed.pixels_bgra[0] = 9;
+        changed.pixels_bgra[4] = 21;
+        let mut observed = [false; 4];
+        diff_frames_with_mask(&base, &changed, None, Some(&mut observed)).unwrap();
+        assert_eq!(observed, [true, true, false, false]);
+        let diff = diff_frames_with_mask(&base, &changed, Some(&[true, false, false, false]), None)
+            .unwrap();
+        assert_eq!(diff.changed_samples, 1);
+        assert_eq!(diff.diff_sum, 21);
     }
 
     #[test]
@@ -415,7 +522,7 @@ mod tests {
             height: 6,
             print_succeeded: true,
             sentinel_count: 0,
-            sampled_pixels: 12,
+            sampled_pixels: 48,
         };
         let legacy = encode_bgra_to_png(&frame.pixels_bgra, frame.width, frame.height).unwrap();
         for max_dim in [0, 1, 4, 8, 16] {
@@ -449,12 +556,13 @@ mod tests {
             height: 4,
             print_succeeded: true,
             sentinel_count: 0,
-            sampled_pixels: 4,
+            sampled_pixels: 16,
         };
         let mut changed = base.clone();
         changed.pixels_bgra[0] = 10;
         changed.pixels_bgra[8] = 20;
-        let mask = [true, false, false, false];
+        let mut mask = [false; 16];
+        mask[0] = true;
         let diff = diff_frames_with_mask(&base, &changed, Some(&mask), None).unwrap();
         assert_eq!(diff.changed_samples, 1);
         assert_eq!(diff.diff_sum, 20);
