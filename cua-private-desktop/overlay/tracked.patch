@@ -539,10 +539,10 @@ index 535e4ceabdafcb64cece78f6a31fec76e084d013..63f992b19e317ca9df69bb6afe871ed0
  }
  
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc1120eb30d99 100644
+index 5a2349827728b50d59221056999c961020d9b21b..33786e93b956a32083e9422c76c76c9f3163e75f 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-@@ -523,6 +523,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
+@@ -563,6 +563,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
              .0
      }
  
@@ -572,7 +572,7 @@ index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc112
      /// Publish the latest runtime-owned snapshot and its screenshot coordinate frame,
      /// returning its id and the ids of the snapshots it replaced or evicted.
      ///
-@@ -1135,6 +1158,33 @@ mod tests {
+@@ -1184,6 +1207,33 @@ mod tests {
      use super::*;
      use crate::element_token::token_for;
      use crate::snapshot_test_support::Payload;
@@ -2457,7 +2457,7 @@ index 4b8818b48439e1c6c025427f17fe05ef0036778b..180c812062a4ca1a2b6cea99c6b236cb
              Some(h) => h,
              None => {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..1f67e4fb1310dfddaacc22caafd2880e302e0f3a 100644
+index 8892ad7923344f6a2e39d8b39c78bc0563148db2..5aec07e7aca1e4ac58da2f1d9380a85872a32061 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 @@ -385,40 +385,80 @@ impl Tool for GetWindowStateTool {
@@ -3122,7 +3122,7 @@ index f1579b488a0e654a29f6a185ac587a5a4e79c435..bd75fed6035751d687ad581bc480924b
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde1284248ff51 100644
+index 55deb87ed2ca10669e1ee111a50c54b60f64e8f4..bae37327163606b1c7dafc731e4d41926212e8f4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 @@ -369,6 +369,7 @@ pub(crate) fn element_target_rect(
@@ -3142,8 +3142,8 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
  }
  
  impl ToolState {
-@@ -651,6 +654,9 @@ impl ToolState {
-             snapshots: Arc::new(Snapshots::new()),
+@@ -655,6 +658,9 @@ impl ToolState {
+             snapshots,
              cursor_registry: Arc::new(CursorRegistry::new()),
              config: Arc::new(RwLock::new(load_driver_config())),
 +            execution_environments: Arc::new(
@@ -3152,7 +3152,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
              capture_bridge: capture_service
                  .map(crate::capture_admission::WindowsCaptureBridge::new),
          })
-@@ -670,6 +676,1711 @@ impl ToolState {
+@@ -674,6 +680,1711 @@ impl ToolState {
      }
  }
  
@@ -4864,7 +4864,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
  pub(crate) fn screenshot_scale(
      state: &ToolState,
      args: &Value,
-@@ -1318,9 +3029,11 @@ pub fn build_registry_with_provider(
+@@ -1322,9 +3033,11 @@ pub fn build_registry_with_provider(
      // `register_all` session_end hook (platform-macos/src/tools/mod.rs).
      let cursor_registry = state.cursor_registry.clone();
      let snapshots = state.snapshots.clone();
@@ -4876,7 +4876,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
              cursor_registry.remove(session_id);
              crate::overlay::remove_cursor(session_id.to_owned());
          });
-@@ -1353,23 +3066,24 @@ pub fn build_registry_with_provider(
+@@ -1357,23 +3070,24 @@ pub fn build_registry_with_provider(
      }));
      r.register(Box::new(
          cua_driver_core::expectation::VerifyStateTool::new(std::sync::Arc::new(

@@ -23,10 +23,10 @@ $BuildRoot = Join-Path $TempRoot 'webgpt-cua-private-desktop'
 $BuildSourceCommit = if ($IsGitHubActions -and $env:GITHUB_SHA) { $env:GITHUB_SHA } else { (git -C $RepoRoot rev-parse HEAD).Trim() }
 $RustRoot = Join-Path $BuildRoot 'libs\cua-driver\rust'
 $Target = 'x86_64-pc-windows-msvc'
-$UpstreamVersion = '0.73.1'
-$UpstreamCommit = 'ae2bd1d0ffc2eedb327f4169e220c1bdb059bbc1'
-$OfficialAssetSha256 = 'e6108a4ec08ef533cda7e579a68c697a6388e1bcc3b3363115328209f9c3cd82'
-$OfficialAssetUrl = 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.73.1/cua-driver-rs-0.73.1-windows-x86_64.zip'
+$UpstreamVersion = '0.73.7'
+$UpstreamCommit = 'fb3fb6b9a05ac64c9a3775e226814aab2718a0c9'
+$OfficialAssetSha256 = 'd8a984cfad3207abab60fdf80e14b9aeefb81f7676d6f71941611efa264abf7c'
+$OfficialAssetUrl = 'https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.73.7/cua-driver-rs-0.73.7-windows-x86_64.zip'
 
 if ($UsePreparedSource) {
     if (-not $IsGitHubActions) { throw 'Prepared-source reuse is CI-only.' }
@@ -95,8 +95,8 @@ New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 Copy-Item (Join-Path $RustRoot "target\$Target\release\cua-driver.exe") (Join-Path $OutputDir 'cua-driver.exe') -Force
 Copy-Item (Join-Path $RustRoot "target\$Target\release\private_visual_worker.exe") (Join-Path $OutputDir 'private_visual_worker.exe') -Force
 
-$OfficialZip = Join-Path $TempRoot 'cua-driver-0.73.1-official.zip'
-$OfficialExtract = Join-Path $TempRoot 'cua-driver-0.73.1-official'
+$OfficialZip = Join-Path $TempRoot 'cua-driver-0.73.7-official.zip'
+$OfficialExtract = Join-Path $TempRoot 'cua-driver-0.73.7-official'
 Invoke-WebRequest -Uri $OfficialAssetUrl -OutFile $OfficialZip
 $actualOfficialSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $OfficialZip).Hash.ToLowerInvariant()
 if ($actualOfficialSha -ne $OfficialAssetSha256) {
