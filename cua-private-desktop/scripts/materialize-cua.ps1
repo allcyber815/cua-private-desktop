@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$Pin = 'ae2bd1d0ffc2eedb327f4169e220c1bdb059bbc1'
+$Pin = 'fb3fb6b9a05ac64c9a3775e226814aab2718a0c9'
 $Upstream = 'https://github.com/trycua/cua.git'
 $Overlay = Join-Path $RepoRoot 'overlay'
 

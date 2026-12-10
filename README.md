@@ -12,7 +12,15 @@ This repository is the canonical source for the WebGPT-maintained Windows CUA Dr
 
 This repository maintains an overlay separately from upstream CUA. Its presence here does **not** imply that upstream CUA has adopted or endorsed these changes.
 
-## Verified 0.73.1 source
+## Verified 0.73.7 source
+
+- Upstream CUA Driver version: 0.73.7, commit fb3fb6b9a05ac64c9a3775e226814aab2718a0c9.
+- Overlay build source: 6c1d9b745b22606a22d1c26de2c18af343e4cc6e, preserving the verified full-pixel private-desktop overlay.
+- [Windows release CI run 48539858359](https://github.com/allcyber815/cua-private-desktop/actions/runs/48539858359) passed the configured contract, core, platform-Windows, SDK ABI and private-desktop semantic tests and produced four hash-recorded executables.
+- Artifact archive SHA-256: ff4efe752a72f8438593f6ee771dd48b842134a706e9e7a9a497a90fedc15ca5.
+- B13 adds selective shallow UIA caching for small WinForms prefixes while keeping the existing subtree path for wide, deeper and query reads. Provider-specific performance is not universal; private-desktop and stale-token safety remain required.
+
+## Previously verified 0.73.1 source
 
 - Upstream CUA Driver version: 0.73.1, commit ae2bd1d0ffc2eedb327f4169e220c1bdb059bbc1.
 - Overlay build source: 8d14e71d4cdbc20295d921cef7ae6f42b55db60e.
@@ -25,7 +33,7 @@ This repository maintains an overlay separately from upstream CUA. Its presence 
 - Overlay build source: e5c1fa2ef6ccc48a6f0d8cd37ff82b4b8e68c128.
 - [Windows CI run 42369914594](https://github.com/allcyber815/cua-private-desktop/actions/runs/42369914594) passed contract, core, Windows, SDK ABI, and private-desktop semantic tests, and produced four hash-recorded artifacts.
 
-The previous source manifest and build receipt remain available at the pinned 0.41.2 commit. The source manifest identifies the current 0.73.1 overlay; it does not attest machine-specific deployment. Runtime health, installation and ChatGPT action-schema verification must be established from the managed runtime, not inferred from this public repository. Optional provider-specific conformance fixtures are not part of the default CI suite.
+The previous source manifest and build receipt remain available at the pinned 0.41.2 commit. The source manifest identifies the current 0.73.7 overlay; it does not attest machine-specific deployment. Runtime health, installation and ChatGPT action-schema verification must be established from the managed runtime, not inferred from this public repository. Optional provider-specific conformance fixtures are not part of the default CI suite.
 ## Layout
 
 - `cua-private-desktop/overlay/` — tracked patch plus overlay files

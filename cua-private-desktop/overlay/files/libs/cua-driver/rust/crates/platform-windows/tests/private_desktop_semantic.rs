@@ -461,8 +461,58 @@ async fn private_winforms_native_invoke_is_delivered_without_false_confirmation(
         )
         .await;
     assert_ok("WinForms invoke snapshot before", &before);
+
+    // B13: this small native WinForms prefix qualifies for the bounded
+    // cache. Compare the actual actionable fixture rows to the bulk read,
+    // then use only the newly observed token for the existing action test.
+    let bounded = registry
+        .invoke(
+            "get_window_state",
+            json!({
+                "session": session,
+                "pid": pid,
+                "window_id": window_id,
+                "include_screenshot": false,
+                "max_depth": 2,
+                "max_elements": 100,
+            }),
+        )
+        .await;
+    assert_ok("WinForms shallow snapshot before", &bounded);
+    let fixture_projection = |snapshot: &Value| -> Vec<Value> {
+        snapshot["elements"]
+            .as_array()
+            .expect("snapshot elements")
+            .iter()
+            .filter(|element| {
+                matches!(
+                    element["label"].as_str(),
+                    Some("FixtureInput" | "FixtureButton" | "Background Action" | "idle")
+                )
+            })
+            .map(|element| {
+                json!({
+                    "label": element["label"],
+                    "role": element["role"],
+                    "value": element["value"],
+                    "actions": element["actions"],
+                    "enabled": element["enabled"],
+                })
+            })
+            .collect()
+    };
+    let expected = fixture_projection(structured(&before));
+    assert!(
+        !expected.is_empty(),
+        "bulk fixture projection must not be empty"
+    );
+    assert_eq!(
+        fixture_projection(structured(&bounded)),
+        expected,
+        "shallow and bulk observations must agree on the fixture rows"
+    );
     let button_token = find_token(
-        structured(&before),
+        structured(&bounded),
         &["FixtureButton", "Background Action"],
         &["Button"],
     );
@@ -1131,7 +1181,9 @@ async fn private_registry_launch_snapshot_set_value_readback_and_session_cleanup
     assert!(
         invoke_receipt["evidence"]
             .as_array()
-            .is_some_and(|items| items.iter().any(|item| item["kind"] == "background_isolation")),
+            .is_some_and(|items| items
+                .iter()
+                .any(|item| item["kind"] == "background_isolation")),
         "generic WPF Invoke must carry independently verified background-isolation evidence: {invoke_receipt}"
     );
     assert!(

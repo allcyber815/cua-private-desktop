@@ -539,10 +539,10 @@ index 535e4ceabdafcb64cece78f6a31fec76e084d013..63f992b19e317ca9df69bb6afe871ed0
  }
  
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc1120eb30d99 100644
+index 5a2349827728b50d59221056999c961020d9b21b..33786e93b956a32083e9422c76c76c9f3163e75f 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/snapshot_store.rs
-@@ -523,6 +523,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
+@@ -563,6 +563,29 @@ impl<S: SnapshotPayload> SnapshotStore<S> {
              .0
      }
  
@@ -572,7 +572,7 @@ index db0ed55f6abb77ab7b2f3c5b3980bd71a6e7475d..c0b7a58ed11f3a785394de2fdbbcc112
      /// Publish the latest runtime-owned snapshot and its screenshot coordinate frame,
      /// returning its id and the ids of the snapshots it replaced or evicted.
      ///
-@@ -1135,6 +1158,33 @@ mod tests {
+@@ -1184,6 +1207,33 @@ mod tests {
      use super::*;
      use crate::element_token::token_for;
      use crate::snapshot_test_support::Payload;
@@ -2457,7 +2457,7 @@ index 4b8818b48439e1c6c025427f17fe05ef0036778b..180c812062a4ca1a2b6cea99c6b236cb
              Some(h) => h,
              None => {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
-index 8840d9bc3eb0ba8f52e98ab30e990cbf2161b688..1f67e4fb1310dfddaacc22caafd2880e302e0f3a 100644
+index 8892ad7923344f6a2e39d8b39c78bc0563148db2..5aec07e7aca1e4ac58da2f1d9380a85872a32061 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/get_window_state.rs
 @@ -385,40 +385,80 @@ impl Tool for GetWindowStateTool {
@@ -3122,7 +3122,7 @@ index f1579b488a0e654a29f6a185ac587a5a4e79c435..bd75fed6035751d687ad581bc480924b
          let hwnd = match hwnd_opt {
              Some(h) => h,
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde1284248ff51 100644
+index 55deb87ed2ca10669e1ee111a50c54b60f64e8f4..bae37327163606b1c7dafc731e4d41926212e8f4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 @@ -369,6 +369,7 @@ pub(crate) fn element_target_rect(
@@ -3142,8 +3142,8 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
  }
  
  impl ToolState {
-@@ -651,6 +654,9 @@ impl ToolState {
-             snapshots: Arc::new(Snapshots::new()),
+@@ -655,6 +658,9 @@ impl ToolState {
+             snapshots,
              cursor_registry: Arc::new(CursorRegistry::new()),
              config: Arc::new(RwLock::new(load_driver_config())),
 +            execution_environments: Arc::new(
@@ -3152,7 +3152,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
              capture_bridge: capture_service
                  .map(crate::capture_admission::WindowsCaptureBridge::new),
          })
-@@ -670,6 +676,1711 @@ impl ToolState {
+@@ -674,6 +680,1711 @@ impl ToolState {
      }
  }
  
@@ -4864,7 +4864,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
  pub(crate) fn screenshot_scale(
      state: &ToolState,
      args: &Value,
-@@ -1318,9 +3029,11 @@ pub fn build_registry_with_provider(
+@@ -1322,9 +3033,11 @@ pub fn build_registry_with_provider(
      // `register_all` session_end hook (platform-macos/src/tools/mod.rs).
      let cursor_registry = state.cursor_registry.clone();
      let snapshots = state.snapshots.clone();
@@ -4876,7 +4876,7 @@ index 78ce893b76b904d4b9ab5c0d7b36ffe305aaf526..1c012d7b7fb70923b86e9e5938dde128
              cursor_registry.remove(session_id);
              crate::overlay::remove_cursor(session_id.to_owned());
          });
-@@ -1353,23 +3066,24 @@ pub fn build_registry_with_provider(
+@@ -1357,23 +3070,24 @@ pub fn build_registry_with_provider(
      }));
      r.register(Box::new(
          cua_driver_core::expectation::VerifyStateTool::new(std::sync::Arc::new(
@@ -7093,10 +7093,27 @@ index 324b7589055021fb078560f17769080f9670b2e1..f343d4015150392b5ae8208db969888e
                  }
              }
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad2713c63bf0 100644
+index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..f393bbf1e91e9b243a13ec5a72877f763f0dbfa4 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/uia/mod.rs
-@@ -330,7 +330,7 @@ pub fn walk_tree_bounded(
+@@ -133,11 +133,12 @@ impl<'a> WalkState<'a> {
+     /// `max_depth` bounds `logical_depth`, which anonymous wrappers do not
+     /// spend (see [`child_depths`]); the raw `depth` stays bounded by the
+     /// platform cap, or by `max_depth` when the caller asked for more.
++    fn depth_allows(&self, depth: usize, logical_depth: usize) -> bool {
++        logical_depth <= self.max_depth && depth <= self.max_depth.max(DEFAULT_MAX_DEPTH)
++    }
++
+     fn enter(&mut self, depth: usize, logical_depth: usize) -> bool {
+-        if logical_depth > self.max_depth
+-            || depth > self.max_depth.max(DEFAULT_MAX_DEPTH)
+-            || !self.budget.admit()
+-        {
++        if !self.depth_allows(depth, logical_depth) || !self.budget.admit() {
+             self.complete = false;
+             return false;
+         }
+@@ -330,7 +331,7 @@ pub fn walk_tree_bounded(
      max_depth: usize,
  ) -> UiaTreeResult {
      let mut budget = WalkBudget::nodes_only(max_elements);
@@ -7105,7 +7122,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad27
  }
  
  /// [`walk_tree_bounded`] under a caller's [`WalkBudget`], checked per node of
-@@ -343,7 +343,31 @@ pub fn walk_tree_budgeted(
+@@ -343,7 +344,31 @@ pub fn walk_tree_budgeted(
      max_depth: usize,
      budget: &mut WalkBudget,
  ) -> UiaTreeResult {
@@ -7138,7 +7155,7 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad27
  }
  
  /// Join this thread to the MTA unless COM is already up on it. The init is
-@@ -370,6 +394,8 @@ unsafe fn walk_tree_unsafe(
+@@ -370,6 +395,8 @@ unsafe fn walk_tree_unsafe(
      query: Option<&str>,
      max_depth: usize,
      budget: &mut WalkBudget,
@@ -7147,15 +7164,80 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad27
  ) -> UiaTreeResult {
      // Layered + noactivate + toolwindow overlays (the Wails floating ball in
      // #5783) have been seen to crash uiautomationcore.dll during the subtree
-@@ -473,6 +499,7 @@ unsafe fn walk_tree_unsafe(
+@@ -402,7 +429,7 @@ unsafe fn walk_tree_unsafe(
+                     tree_markdown: format!("UIA init failed: {e}"),
+                     nodes: Vec::new(),
+                     elements_complete: false,
+-                }
++                };
              }
+         };
+ 
+@@ -414,7 +441,7 @@ unsafe fn walk_tree_unsafe(
+                 tree_markdown: format!("CreateCacheRequest failed: {e}"),
+                 nodes: Vec::new(),
+                 elements_complete: false,
+-            }
++            };
+         }
+     };
+ 
+@@ -470,9 +497,10 @@ unsafe fn walk_tree_unsafe(
+                 tree_markdown: format!("ElementFromHandle failed: {e}"),
+                 nodes: Vec::new(),
+                 elements_complete: false,
+-            }
++            };
          }
      };
 +
      // A single transient provider error (commonly E_FAIL / 0x80004005 from a
      // control rebuilding its automation subtree mid-walk) must not take down
      // the whole snapshot — the same call usually succeeds a beat later. Retry
-@@ -583,6 +610,27 @@ unsafe fn walk_tree_unsafe(
+@@ -480,7 +508,13 @@ unsafe fn walk_tree_unsafe(
+     // so one misbehaving provider doesn't force the agent down to pixel mode.
+     // See #1881. (A per-node partial-tree fallback — returning elements=N for
+     // the subtrees that did resolve — remains a larger follow-up.)
+-    let root_elem = {
++    // Use a shallow, bounded cache only for small native WinForms prefixes.
++    // All other providers, broad prefixes and query walks keep the bulk path.
++    // This is an observation optimization, not permission to act on a ref.
++    let shallow_cache = shallow_cache_root(&automation, &uncached, hwnd_win, query, max_depth);
++    let root_elem = if let Some((_, root, _)) = &shallow_cache {
++        root.clone()
++    } else {
+         const MAX_ATTEMPTS: u32 = 3;
+         let mut attempt = 0u32;
+         loop {
+@@ -526,8 +560,27 @@ unsafe fn walk_tree_unsafe(
+         &mut lines,
+         &mut counter,
+         &mut walk_state,
++        shallow_cache.as_ref().map(|(request, _, _)| request),
+     );
+ 
++    if let Some((_, _, pid)) = &shallow_cache {
++        // A multi-call walk must not publish a replacement root as the
++        // originally selected window. Existing token admission still applies.
++        let same_root = pid_from_hwnd(hwnd_win) == Some(*pid)
++            && automation
++                .ElementFromHandle(hwnd_win)
++                .and_then(|live| automation.CompareElements(&uncached, &live))
++                .is_ok_and(|same| same.as_bool());
++        if !same_root {
++            release_walk_nodes(nodes);
++            return UiaTreeResult {
++                tree_markdown: "UIA root changed during shallow observation; read again".into(),
++                nodes: Vec::new(),
++                elements_complete: false,
++            };
++        }
++    }
++
+     // Fallback for CoreWindow-class apps (Calculator, Settings, older UWPs).
+     // `ElementFromHandle(hwnd)` on a `Windows.UI.Core.CoreWindow` HWND returns
+     // an empty wrapper — the actual XAML tree is registered at the desktop
+@@ -583,6 +636,27 @@ unsafe fn walk_tree_unsafe(
          }
      }
  
@@ -7183,7 +7265,13 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad27
      let tree_markdown = if let Some(q) = query {
          walk_state.budget.filter_query_rows(&lines, q)
      } else {
-@@ -707,6 +755,231 @@ unsafe fn walk_root_by_pid(
+@@ -702,11 +776,236 @@ unsafe fn walk_root_by_pid(
+             }
+         };
+         walk_cached_bounded(
+-            &cached, 0, 0, None, false, nodes, lines, counter, walk_state,
++            &cached, 0, 0, None, false, nodes, lines, counter, walk_state, None,
+         );
      }
  }
  
@@ -7415,6 +7503,183 @@ index 5b5efbef0e8b21fecf30294ac1179c891a5d1b73..abcbd8d8141a6d0e0c732136e888ad27
  #[allow(clippy::too_many_arguments)]
  unsafe fn walk_cached_bounded(
      element: &IUIAutomationElement,
+@@ -718,11 +1017,34 @@ unsafe fn walk_cached_bounded(
+     lines: &mut Vec<(usize, String)>,
+     counter: &mut usize,
+     walk_state: &mut WalkState<'_>,
++    shallow_request: Option<&IUIAutomationCacheRequest>,
+ ) {
+     if !walk_state.enter(depth, logical_depth) {
+         return;
+     }
+ 
++    // The parent cache already supplies the child's own properties. Only
++    // admitted nodes need another level cached; refused descendants never
++    // trigger BuildUpdatedCache. Rehydrate before emitting so properties and
++    // immediate children come from the same level observation.
++    let refreshed = if let Some(request) = shallow_request.filter(|_| depth != 0) {
++        match element.BuildUpdatedCache(request) {
++            Ok(cached) => Some(cached),
++            Err(_) => {
++                walk_state.mark_incomplete();
++                return;
++            }
++        }
++    } else {
++        None
++    };
++    if shallow_request.is_some() && walk_state.budget.expired() {
++        walk_state.budget.stop_for_timeout();
++        walk_state.mark_incomplete();
++        return;
++    }
++    let element = refreshed.as_ref().unwrap_or(element);
++
+     let rows_before = lines.len();
+     let emitted = emit_cached_node(
+         element,
+@@ -757,6 +1079,14 @@ unsafe fn walk_cached_bounded(
+             return;
+         }
+     };
++    // These children are outside the same logical/raw bound regardless of
++    // their identities. Avoid fetching each child COM proxy merely to refuse it.
++    if !walk_state.depth_allows(child_depth, child_logical_depth) {
++        if len > 0 {
++            walk_state.mark_incomplete();
++        }
++        return;
++    }
+     for i in 0..len {
+         match children.GetElement(i) {
+             Ok(child) => walk_cached_bounded(
+@@ -769,6 +1099,7 @@ unsafe fn walk_cached_bounded(
+                 lines,
+                 counter,
+                 walk_state,
++                shallow_request,
+             ),
+             Err(_) => walk_state.mark_incomplete(),
+         }
+@@ -789,6 +1120,85 @@ unsafe fn cached_children(
+     }
+ }
+ 
++/// A small native HWND prefix is a performance admission heuristic only,
++/// never a completeness or identity proof. Keep the existing subtree path
++/// for broad trees and providers whose UIA structure differs from Win32.
++const SHALLOW_NATIVE_PREFIX_LIMIT: usize = 16;
++
++fn shallow_cache_eligible(class: &str, query: Option<&str>, max_depth: usize) -> bool {
++    class.starts_with("WindowsForms10.") && query.is_none() && max_depth <= 2
++}
++
++unsafe fn small_native_prefix(
++    hwnd: windows::Win32::Foundation::HWND,
++    depth: usize,
++    remaining: &mut usize,
++) -> bool {
++    use windows::Win32::UI::WindowsAndMessaging::{GetWindow, GW_CHILD, GW_HWNDNEXT};
++
++    if depth == 0 {
++        return true;
++    }
++    let mut child = GetWindow(hwnd, GW_CHILD).ok();
++    while let Some(window) = child {
++        if *remaining == 0 {
++            return false;
++        }
++        *remaining -= 1;
++        if !small_native_prefix(window, depth - 1, remaining) {
++            return false;
++        }
++        child = GetWindow(window, GW_HWNDNEXT).ok();
++    }
++    true
++}
++
++unsafe fn shallow_cache_root(
++    automation: &IUIAutomation,
++    uncached: &IUIAutomationElement,
++    hwnd: windows::Win32::Foundation::HWND,
++    query: Option<&str>,
++    max_depth: usize,
++) -> Option<(IUIAutomationCacheRequest, IUIAutomationElement, u32)> {
++    use windows::Win32::UI::WindowsAndMessaging::GetClassNameW;
++
++    let mut class = [0u16; 128];
++    let len = GetClassNameW(hwnd, &mut class);
++    if len <= 0
++        || !shallow_cache_eligible(
++            &String::from_utf16_lossy(&class[..len as usize]),
++            query,
++            max_depth,
++        )
++    {
++        return None;
++    }
++    let mut remaining = SHALLOW_NATIVE_PREFIX_LIMIT;
++    if !small_native_prefix(hwnd, max_depth, &mut remaining) {
++        return None;
++    }
++    let pid = pid_from_hwnd(hwnd)?;
++    let (request, complete) = node_cache_request(automation).ok()?;
++    if !complete {
++        return None;
++    }
++    request
++        .SetTreeScope(TreeScope(TreeScope_Element.0 | TreeScope_Children.0))
++        .ok()?;
++    request
++        .SetTreeFilter(&automation.ControlViewCondition().ok()?)
++        .ok()?;
++    let root = uncached.BuildUpdatedCache(&request).ok()?;
++    let width = match cached_children(&root).ok()? {
++        Some(children) => usize::try_from(children.Length().ok()?).ok()?,
++        None => 0,
++    };
++    if width > SHALLOW_NATIVE_PREFIX_LIMIT {
++        return None;
++    }
++    Some((request, root, pid))
++}
++
+ /// Cache request carrying every property and pattern the node projection
+ /// reads. Callers choose the tree scope and filter.
+ unsafe fn node_cache_request(
+@@ -1692,6 +2102,32 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn shallow_cache_admission_is_narrow_and_preserves_logical_bounds() {
++        assert!(shallow_cache_eligible(
++            "WindowsForms10.Window.8.app.0",
++            None,
++            2
++        ));
++        assert!(!shallow_cache_eligible(
++            "WindowsForms10.Window.8.app.0",
++            Some("OK"),
++            2
++        ));
++        assert!(!shallow_cache_eligible(
++            "WindowsForms10.Window.8.app.0",
++            None,
++            3
++        ));
++        assert!(!shallow_cache_eligible("Chrome_WidgetWin_1", None, 2));
++        let mut budget = WalkBudget::nodes_only(10);
++        let state = WalkState::new(&mut budget, 2);
++        assert!(state.depth_allows(2, 2));
++        assert!(state.depth_allows(25, 2));
++        assert!(!state.depth_allows(26, 2));
++        assert!(!state.depth_allows(3, 3));
++    }
++
+     #[test]
+     fn walk_state_keeps_the_callers_budget_across_walks() {
+         let mut budget = WalkBudget::nodes_only(2);
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs b/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs
 index f0a7976e3413ea0e687337969a77fd2d98331bfb..54216cc46b527a091acd362db425438bd29305b1 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/uia/snapshot.rs
